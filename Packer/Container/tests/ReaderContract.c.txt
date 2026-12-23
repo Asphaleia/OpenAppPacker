@@ -1,0 +1,342 @@
+/*
+ * ReaderContract.c -- the SHIPPED stub reader, asked about the exact shapes the
+ * writer must produce at its limits.
+ *
+ * The C# suite proves what ContainerBuilder emits; this file proves that
+ * Stub/src/container_read.c accepts or rejects those shapes, with no C# port in
+ * between. The images are constructed in memory rather than packed, so a case
+ * that fails is the reader's rule and not the writer's output; a 256 MiB + 1
+ * entry is cheap to describe because only the first few bytes are written.
+ *
+ * Every image here is built from scratch by the code below: one kind=Exe entry
+ * and, where the case needs it, one registry value. Nothing is packed by the
+ * writer, so a case that fails is the reader's rule, not the writer's output.
+ *
+ *   case                                             expected
+ *   compressed entry, logical == 256 MiB             CAG_OK
+ *   compressed entry, logical == 256 MiB + 1         CAG_ERR_IO
+ *   uncompressed entry, size == 256 MiB + 1          CAG_OK
+ *   registry value name 32766 chars (+ NUL)          CAG_OK
+ *   registry value name 32767 chars (+ NUL)          CAG_ERR_IO
+ *
+ * The last two are the NUL rule: a value name is a NUL-terminated field, so the
+ * reader's 65534-byte ceiling leaves 32766 usable characters. A name one
+ * character longer serializes to 65536 bytes and is refused.
+ *
+ * Build (run-tests.sh does this):
+ *   cl /nologo /W4 /I Stub/include /I Stub/src ReaderContract.c.txt \
+ *      container_read.c cag_util.c /Fe:ReaderContract.exe
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+
+#include "cagent/container_read.h"
+
+#define MIB (1024ull * 1024ull)
+
+static const wchar_t g_entry_path[] = L"C:\\a.exe";
+static const wchar_t g_value_key[] = L"HKLM\\Software\\Contract";
+
+static void wr32(unsigned char *p, unsigned value)
+{
+    memcpy(p, &value, sizeof(value));
+}
+
+static void wr64(unsigned char *p, unsigned long long value)
+{
+    memcpy(p, &value, sizeof(value));
+}
+
+static unsigned peek_u32(const unsigned char *p)
+{
+    unsigned value;
+
+    memcpy(&value, p, sizeof(value));
+    return value;
+}
+
+/* Writes a NUL-terminated wide string; returns its byte length. */
+static size_t wr_wide(unsigned char *p, const wchar_t *text)
+{
+    size_t chars = wcslen(text);
+
+    memcpy(p, text, chars * sizeof(wchar_t));
+    memset(p + chars * sizeof(wchar_t), 0, sizeof(wchar_t));
+    return (chars + 1) * sizeof(wchar_t);
+}
+
+typedef struct build_spec {
+    unsigned long long logical;   /* the entry's declared size */
+    unsigned long long stored;    /* bytes actually at the offset */
+    int compressed;               /* sets the v2 compressed flag */
+    int value_name_chars;         /* -1 = no registry value */
+    const unsigned char *head;    /* first bytes of the data block */
+    size_t head_len;
+    const char *label;
+    cag_result want;
+} build_spec;
+
+/*
+ * One container: header, one kind=Exe entry, [one registry value], 8-aligned
+ * data block, end marker. `stored` bytes are reserved for the data block but
+ * only the first few are written, so a 256 MiB entry costs no more than its
+ * metadata (calloc gives zero pages).
+ */
+static unsigned char *make_image(const build_spec *spec, size_t *out_total)
+{
+    size_t path_bytes = (wcslen(g_entry_path) + 1) * sizeof(wchar_t);
+    size_t key_bytes = (wcslen(g_value_key) + 1) * sizeof(wchar_t);
+    size_t name_bytes = spec->value_name_chars < 0
+                            ? 0
+                            : (size_t)(spec->value_name_chars + 1) * sizeof(wchar_t);
+    size_t meta = CAG_CONTAINER_HEADER_SIZE + 8 + path_bytes + 16 + 16;
+    size_t value_data = spec->value_name_chars < 0 ? 0 : 2; /* REG_SZ "a" + NUL */
+    size_t data_off;
+    size_t total;
+    unsigned char *image;
+    unsigned char *p;
+
+    if (spec->value_name_chars >= 0)
+        meta += 4 + key_bytes + 4 + name_bytes + 8 + value_data;
+
+    data_off = (meta + 7u) & ~(size_t)7u;
+    total = data_off + (size_t)spec->stored + CAG_CONTAINER_END_SIZE;
+
+    image = (unsigned char *)calloc(1, total);
+    if (!image)
+    {
+        printf("FAIL: out of memory for %llu bytes\n", (unsigned long long)total);
+        exit(2);
+    }
+
+    wr32(image + 0, CAG_CONTAINER_MAGIC);
+    wr32(image + 4, CAG_CONTAINER_VERSION);
+    wr32(image + 8, 1u);                              /* entry count */
+    wr32(image + 12, spec->value_name_chars < 0 ? 0u : 1u);
+    wr32(image + 16, 0u);                             /* payload index */
+    wr32(image + 20, 0u);                             /* header flags */
+
+    p = image + CAG_CONTAINER_HEADER_SIZE;
+    wr32(p, CAG_CONTAINER_KIND_EXE);
+    wr32(p + 4, (unsigned)path_bytes);
+    wr_wide(p + 8, g_entry_path);
+    p += 8 + path_bytes;
+    wr64(p, spec->logical);
+    wr64(p + 8, (unsigned long long)data_off);
+    p += 16;
+    wr32(p, spec->compressed ? CAG_CONTAINER_ENTRY_FLAG_COMPRESSED : 0u);
+    wr32(p + 4, 0u);                                  /* reserved */
+    wr64(p + 8, spec->stored);
+    p += 16;
+
+    if (spec->value_name_chars >= 0)
+    {
+        wr32(p, (unsigned)key_bytes);
+        wr_wide(p + 4, g_value_key);
+        p += 4 + key_bytes;
+
+        wr32(p, (unsigned)name_bytes);
+        memset(p + 4, 'a', (size_t)spec->value_name_chars * sizeof(wchar_t));
+        memset(p + 4 + (size_t)spec->value_name_chars * sizeof(wchar_t), 0, sizeof(wchar_t));
+        p += 4 + name_bytes;
+
+        wr32(p, 1u);                                  /* REG_SZ */
+        wr32(p + 4, (unsigned)value_data);
+        p += 8;
+        p[0] = 'a';
+        p[1] = 0;
+        p += value_data;
+    }
+
+    if ((size_t)(p - image) > data_off)
+    {
+        printf("FAIL: metadata outgrew its region (test bug)\n");
+        exit(2);
+    }
+
+    /* A payload entry must be non-empty; the rest of the block stays zero. */
+    image[data_off] = 'M';
+    image[data_off + 1] = 'Z';
+    image[data_off + 2] = '9';
+
+    if (spec->head && spec->head_len)
+    {
+        size_t copy = spec->head_len < (size_t)spec->stored ? spec->head_len : (size_t)spec->stored;
+
+        memcpy(image + data_off, spec->head, copy);
+    }
+
+    wr32(image + total - CAG_CONTAINER_END_SIZE, CAG_CONTAINER_END_MAGIC);
+    wr64(image + total - 8, (unsigned long long)total);
+
+    *out_total = total;
+    return image;
+}
+
+static int run_case(const build_spec *spec)
+{
+    size_t total = 0;
+    unsigned char *image = make_image(spec, &total);
+    cag_container *container = NULL;
+    cag_result rc = cag_container_open(image, total, &container);
+    int ok = rc == spec->want;
+
+    printf("%s %-56s -> %d (want %d)\n", ok ? "ok  " : "FAIL", spec->label, (int)rc,
+           (int)spec->want);
+
+    if (container)
+        cag_container_close(container);
+    free(image);
+    return ok;
+}
+
+/*
+ * Optional inspection mode: `ReaderContract.exe <packed.exe>` opens a real
+ * packed image with the shipped reader and prints what it found. Handy when
+ * debugging a pack; for an image above this build's mapping ceiling
+ * (CAG_CONTAINER_MAX_IMAGE_SIZE, 1 GiB on Win32) it reports the same refusal
+ * the stub's main() gives before it maps anything.
+ */
+static int open_file(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    long long size;
+    unsigned char *image;
+    cag_container *container = NULL;
+    cag_result rc;
+    size_t i;
+
+    if (!file)
+    {
+        printf("FAIL: cannot open %s\n", path);
+        return 2;
+    }
+    if (_fseeki64(file, 0, SEEK_END) != 0 || (size = _ftelli64(file)) <= 0 ||
+        _fseeki64(file, 0, SEEK_SET) != 0)
+    {
+        printf("FAIL: cannot size %s\n", path);
+        fclose(file);
+        return 2;
+    }
+
+    image = (unsigned char *)malloc((size_t)size);
+    if (!image)
+    {
+        printf("FAIL: out of memory for %lld bytes\n", size);
+        fclose(file);
+        return 2;
+    }
+    if (fread(image, 1, (size_t)size, file) != (size_t)size)
+    {
+        printf("FAIL: short read on %s\n", path);
+        free(image);
+        fclose(file);
+        return 2;
+    }
+    fclose(file);
+
+    rc = cag_container_open(image, (size_t)size, &container);
+    printf("%s: reader -> %d\n", path, (int)rc);
+    if (rc != CAG_OK)
+    {
+        free(image);
+        return 1;
+    }
+
+    printf("version=%u entries=%llu values=%llu payload=%llu prefix=%llu total=%llu\n",
+           (unsigned)peek_u32(image + (size_t)cag_container_prefix_size(container) + 4),
+           (unsigned long long)cag_container_entry_count(container),
+           (unsigned long long)cag_container_value_count(container),
+           (unsigned long long)cag_container_payload_index(container),
+           (unsigned long long)cag_container_prefix_size(container),
+           (unsigned long long)size);
+
+    for (i = 0; i < cag_container_entry_count(container); i++)
+    {
+        const cag_container_entry *entry = cag_container_entry_at(container, i);
+
+        printf("entry %llu kind=%u size=%llu stored=%llu compressed=%d path=%ls\n",
+               (unsigned long long)i, (unsigned)entry->kind,
+               (unsigned long long)entry->size, (unsigned long long)entry->stored_size,
+               (int)cag_container_entry_is_compressed(entry), entry->path);
+    }
+
+    cag_container_close(container);
+    free(image);
+    printf("OPEN OK\n");
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    unsigned char stream[16];
+    build_spec cases[5];
+    int failures = 0;
+    size_t i;
+
+    if (argc == 2)
+        return open_file(argv[1]);
+    if (argc != 1)
+    {
+        printf("usage: ReaderContract.exe [packed.exe]\n");
+        return 2;
+    }
+
+    /* A zlib header (0x78 0x9C) plus filler: the reader checks the two header
+     * bytes and the stored length, not the stream body. */
+    memset(stream, 0, sizeof(stream));
+    stream[0] = 0x78;
+    stream[1] = 0x9C;
+
+    memset(cases, 0, sizeof(cases));
+
+    cases[0].logical = 256ull * MIB;
+    cases[0].stored = sizeof(stream);
+    cases[0].compressed = 1;
+    cases[0].value_name_chars = -1;
+    cases[0].head = stream;
+    cases[0].head_len = sizeof(stream);
+    cases[0].label = "compressed entry, logical size == 256 MiB";
+    cases[0].want = CAG_OK;
+
+    cases[1].logical = 256ull * MIB + 1ull;
+    cases[1].stored = sizeof(stream);
+    cases[1].compressed = 1;
+    cases[1].value_name_chars = -1;
+    cases[1].head = stream;
+    cases[1].head_len = sizeof(stream);
+    cases[1].label = "compressed entry, logical size == 256 MiB + 1";
+    cases[1].want = CAG_ERR_IO;
+
+    cases[2].logical = 256ull * MIB + 1ull;
+    cases[2].stored = 256ull * MIB + 1ull;
+    cases[2].compressed = 0;
+    cases[2].value_name_chars = -1;
+    cases[2].label = "uncompressed entry, size == 256 MiB + 1";
+    cases[2].want = CAG_OK;
+
+    cases[3].logical = 4;
+    cases[3].stored = 4;
+    cases[3].compressed = 0;
+    cases[3].value_name_chars = 32766;
+    cases[3].label = "registry value name, 32766 chars (the limit)";
+    cases[3].want = CAG_OK;
+
+    cases[4].logical = 4;
+    cases[4].stored = 4;
+    cases[4].compressed = 0;
+    cases[4].value_name_chars = 32767;
+    cases[4].label = "registry value name, 32767 chars (one past it)";
+    cases[4].want = CAG_ERR_IO;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+        failures += run_case(&cases[i]) ? 0 : 1;
+
+    printf(failures == 0 ? "READER CONTRACT OK\n" : "READER CONTRACT FAILED (%d)\n",
+           failures);
+
+    return failures == 0 ? 0 : 1;
+}

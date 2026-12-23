@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    OpenAppPacker packing library.
+    Everything that happens at PACK TIME lives here: container writing, PE resource
+    rewriting, compression. The stub never links against this - it only has to be able
+    to read what this library writes.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>OpenAppPacker.Packing</AssemblyName>
+    <RootNamespace>OpenAppPacker.Packing</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Product>OpenAppPacker</Product>
+    <Company>OpenAppPacker</Company>
+    <Copyright>Copyright © 2026 OpenAppPacker contributors</Copyright>
+    <AssemblyTitle>OpenAppPacker packing library</AssemblyTitle>
+    <Version>0.1.0</Version>
+    <!-- Separate build configurations use their own obj directories; without
+         this the default glob would compile the generated AssemblyInfo.cs
+         from every one of them and fail with CS0579. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Test harnesses and their generated work directories live under
+         Resources/Tests. The default compile glob would otherwise compile a
+         harness's Program.cs into this library and fail with duplicate
+         assembly attributes. -->
+    <Compile Remove="Resources\Tests\**" />
+  </ItemGroup>
+
+</Project>

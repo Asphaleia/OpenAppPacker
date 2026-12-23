@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<OpenAppPackerProject version="1">
+  <Application>
+    <InputExe>../../../Stub/build/bin/Release/payload_cmdline.exe</InputExe>
+    <OutputExe></OutputExe>
+    <OverrideCommandLine>true</OverrideCommandLine>
+    <CommandLine>&lt;ExeName&gt; --verify-fixture &lt;TempDir&gt;</CommandLine>
+  </Application>
+  <Options>
+    <ShareVirtualEnvironmentWithChildProcesses>false</ShareVirtualEnvironmentWithChildProcesses>
+    <EnableDebugLog>false</EnableDebugLog>
+    <HideVirtualFilesFromFileDialog>false</HideVirtualFilesFromFileDialog>
+    <AllChangesAreVirtual>false</AllChangesAreVirtual>
+    <CompressFiles>true</CompressFiles>
+    <CacheUncompressedFiles>false</CacheUncompressedFiles>
+    <RunAsVirtualExe>false</RunAsVirtualExe>
+    <RegistryEnabled>true</RegistryEnabled>
+  </Options>
+  <VersionInformation>
+    <Override>false</Override>
+    <FileVersion>0.0.0.0</FileVersion>
+  </VersionInformation>
+  <Icon>
+    <UseOriginalIcon>true</UseOriginalIcon>
+  </Icon>
+  <SplashScreen>
+    <Enabled>false</Enabled>
+    <DisplayTime>false</DisplayTime>
+    <Seconds>2</Seconds>
+    <HideWhenWindowShown>false</HideWhenWindowShown>
+  </SplashScreen>
+  <FileSystem>
+    <Package>
+      <Node name="&lt;ExeDir&gt;" virtual="&lt;ExeDir&gt;" directory="true" type="External" predefined="true">
+        <Node name="cmdline-probe.txt" virtual="&lt;ExeDir&gt;\cmdline-probe.txt" directory="false" type="Embedded" source="verify-payload-data.txt" />
+        <Node name="payload_dll_native.dll" virtual="&lt;ExeDir&gt;\payload_dll_native.dll" directory="false" type="Embedded" source="../../../Stub/build/bin/Release/payload_dll_native.dll" />
+      </Node>
+    </Package>
+  </FileSystem>
+  <Registry>
+    <Key name="HKEY_LOCAL_MACHINE" type="External" predefined="true">
+      <Key name="Software" type="External" predefined="true">
+        <Key name="CAgentDemo" type="External">
+          <Value name="Greeting" kind="String" type="Embedded" data="hello-registry" />
+          <Value name="Level" kind="DWord" type="Embedded" data="42" />
+        </Key>
+      </Key>
+    </Key>
+  </Registry>
+</OpenAppPackerProject>

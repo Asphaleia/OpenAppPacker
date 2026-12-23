@@ -1,0 +1,974 @@
+/*
+ * ContainerTests.cs -- verification harness for the container writer.
+ *
+ * Not part of the library: the file carries a .cs.txt extension so the shared
+ * Packer.csproj glob does not compile it into the shipped assembly. run-tests.sh
+ * copies it into a scratch console project that references the built
+ * OpenAppPacker.Packing.dll.
+ *
+ *   pack    build a packed image with the C# writer (mirrors cagent_pack.exe)
+ *   dump    parse an image with the C# reader and print every record
+ *   extract write one entry's logical bytes to a file
+ *   verify  read every entry back, inflating compressed ones
+ */
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using OpenAppPacker.Packing.Container;
+
+internal static class Program
+{
+    private sealed class RegSpec
+    {
+        public string Key;
+        public string Name;
+        public string Type;
+        public string Data;
+    }
+
+    private sealed class DeleteSpec
+    {
+        public string Kind;
+        public string Path;
+        public string Extra;
+    }
+
+    private sealed class PackOptions
+    {
+        public string Stub;
+        public string Output;
+        public string PayloadPath;
+        public string PayloadPathVirtual;
+        public bool CompressPayload;
+        public bool CompressDll;
+        public bool CompressFile;
+        public bool VirtualizeWrites;
+        public int PrefixLength = -1;
+        public int RegistryNameChars = -1;
+        public int RegistryKeyChars = -1;
+        public int RegistryComponents = -1;
+        public int DeleteKeyChars = -1;
+        public int DeleteValueChars = -1;
+        public string SplashLabel;
+        public string SplashPath;
+        public int SplashTimeout = 2000;
+        public bool SplashHideOnWindow;
+        public readonly List<string[]> Dlls = new List<string[]>();
+        public readonly List<string[]> Files = new List<string[]>();
+        public readonly List<RegSpec> Registry = new List<RegSpec>();
+        public readonly List<DeleteSpec> Deletes = new List<DeleteSpec>();
+    }
+
+    private static int Main(string[] args)
+    {
+        try
+        {
+            if (args.Length == 0)
+            {
+                Usage();
+                return 2;
+            }
+
+            switch (args[0])
+            {
+                case "pack":
+                    return Pack(args);
+                case "dump":
+                    return Dump(args);
+                case "extract":
+                    return Extract(args);
+                case "verify":
+                    return Verify(args);
+                case "limits":
+                    return Limits(args);
+                default:
+                    Usage();
+                    return 2;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("ERROR: " + ex.GetType().Name + ": " + ex.Message);
+            return 1;
+        }
+    }
+
+    private static void Usage()
+    {
+        Console.Error.WriteLine(
+            "usage:\n" +
+            "  pack --stub <file> --out <file> --payload <vpath> <file>\n" +
+            "       [--dll <vpath> <file>]... [--file <vpath> <file>]...\n" +
+            "       [--reg <key> <name|-> <sz|expand|dword|hex> <data>]...\n" +
+            "       [--splash <label> <png> <timeoutMs> <hide 0|1>]\n" +
+            "       [--delete-file <vpath>[=<realpath>]] [--delete-key <key>]\n" +
+            "       [--delete-value <key> <name|->]\n" +
+            "       [--compress-payload] [--compress-dll] [--compress-file]\n" +
+            "       [--virtualize-writes] [--prefix <bytes>] [--reg-name-chars <n>]\n" +
+            "       [--reg-key-chars <n>] [--reg-components <n>] [--delete-key-chars <n>] [--delete-value-chars <n>]\n" +
+            "  dump <file>\n" +
+            "  extract <file> <entry-index> <out>\n" +
+            "  verify <file>\n" +
+            "  limits");
+    }
+
+    // ------------------------------------------------------------------ pack
+
+    private static int Pack(string[] args)
+    {
+        PackOptions options = new PackOptions();
+
+        for (int i = 1; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--stub":
+                    options.Stub = Next(args, ref i);
+                    break;
+                case "--out":
+                    options.Output = Next(args, ref i);
+                    break;
+                case "--payload":
+                    options.PayloadPathVirtual = Next(args, ref i);
+                    options.PayloadPath = Next(args, ref i);
+                    break;
+                case "--dll":
+                    options.Dlls.Add(new[] { Next(args, ref i), Next(args, ref i) });
+                    break;
+                case "--file":
+                    options.Files.Add(new[] { Next(args, ref i), Next(args, ref i) });
+                    break;
+                case "--reg":
+                {
+                    RegSpec spec = new RegSpec();
+
+                    spec.Key = Next(args, ref i);
+                    spec.Name = Next(args, ref i);
+                    spec.Type = Next(args, ref i);
+                    spec.Data = Next(args, ref i);
+                    options.Registry.Add(spec);
+                    break;
+                }
+                case "--splash":
+                    options.SplashLabel = Next(args, ref i);
+                    options.SplashPath = Next(args, ref i);
+                    options.SplashTimeout = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture);
+                    options.SplashHideOnWindow = Next(args, ref i) != "0";
+                    break;
+                case "--delete-file":
+                {
+                    string spec = Next(args, ref i);
+                    int split = spec.IndexOf('=');
+
+                    options.Deletes.Add(new DeleteSpec
+                    {
+                        Kind = "file",
+                        Path = split < 0 ? spec : spec.Substring(0, split),
+                        Extra = split < 0 ? null : spec.Substring(split + 1)
+                    });
+                    break;
+                }
+                case "--delete-key":
+                    options.Deletes.Add(new DeleteSpec { Kind = "key", Path = Next(args, ref i) });
+                    break;
+                case "--delete-value":
+                {
+                    string key = Next(args, ref i);
+                    string name = Next(args, ref i);
+
+                    options.Deletes.Add(new DeleteSpec
+                    {
+                        Kind = "value",
+                        Path = key,
+                        Extra = name == "-" ? null : name
+                    });
+                    break;
+                }
+                case "--compress-payload":
+                    options.CompressPayload = true;
+                    break;
+                case "--compress-dll":
+                    options.CompressDll = true;
+                    break;
+                case "--compress-file":
+                    options.CompressFile = true;
+                    break;
+                case "--virtualize-writes":
+                    options.VirtualizeWrites = true;
+                    break;
+                case "--prefix":
+                    options.PrefixLength = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture);
+                    break;
+                case "--reg-name-chars":
+                    options.RegistryNameChars = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture);
+                    break;
+                case "--reg-key-chars":
+                    options.RegistryKeyChars = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture);
+                    break;
+                case "--reg-components":
+                    options.RegistryComponents = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture);
+                    break;
+                case "--delete-key-chars":
+                    options.DeleteKeyChars = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture);
+                    break;
+                case "--delete-value-chars":
+                    options.DeleteValueChars = int.Parse(Next(args, ref i), CultureInfo.InvariantCulture);
+                    break;
+                default:
+                    throw new ArgumentException("unknown argument '" + args[i] + "'");
+            }
+        }
+
+        if (options.Stub == null || options.Output == null ||
+            options.PayloadPathVirtual == null || options.PayloadPath == null)
+            throw new ArgumentException("--stub, --out, --payload are required");
+
+        ContainerBuilder builder = new ContainerBuilder();
+
+        if (options.VirtualizeWrites)
+            builder.SetFlag(ContainerFlag.VirtualizeWrites);
+
+        /* Order matches tools/pack.c: payload, splash, DLLs, files, registry, deletes. */
+        builder.AddPayload(options.PayloadPathVirtual, options.PayloadPath, options.CompressPayload);
+
+        if (options.SplashPath != null)
+            builder.AddSplash(options.SplashLabel, File.ReadAllBytes(options.SplashPath),
+                              options.SplashTimeout, options.SplashHideOnWindow);
+
+        foreach (string[] dll in options.Dlls)
+            builder.AddDll(dll[0], dll[1], options.CompressDll);
+
+        foreach (string[] file in options.Files)
+            builder.AddFile(file[0], file[1], options.CompressFile);
+
+        foreach (RegSpec reg in options.Registry)
+        {
+            string name = reg.Name == "-" ? null : reg.Name;
+
+            switch (reg.Type)
+            {
+                case "sz":
+                    builder.AddRegistry(reg.Key, name, reg.Data);
+                    break;
+                case "expand":
+                    builder.AddRegistry(reg.Key, name, RegKind.ExpandString, Wide(reg.Data, true));
+                    break;
+                case "dword":
+                    builder.AddRegistry(reg.Key, name,
+                                        int.Parse(reg.Data, NumberStyles.Integer,
+                                                  CultureInfo.InvariantCulture));
+                    break;
+                case "hex":
+                    builder.AddRegistry(reg.Key, name, RegKind.Binary, FromHex(reg.Data));
+                    break;
+                default:
+                    throw new ArgumentException("unknown --reg type '" + reg.Type + "'");
+            }
+        }
+
+        if (options.RegistryNameChars >= 0)
+            builder.AddRegistry(@"HKLM\Software\ContractTest",
+                                new string('a', options.RegistryNameChars), "limit-name");
+
+        if (options.RegistryKeyChars >= 0)
+        {
+            const string prefix = @"HKEY_LOCAL_MACHINE\Software\";
+
+            builder.AddRegistry(prefix + new string('a', options.RegistryKeyChars - prefix.Length),
+                                "limit-key", "limit-value");
+        }
+
+        if (options.RegistryComponents >= 0)
+        {
+            var key = new System.Text.StringBuilder("HKEY_LOCAL_MACHINE");
+
+            for (int i = 0; i < options.RegistryComponents; i++)
+                key.Append("\\k").Append(i.ToString(CultureInfo.InvariantCulture));
+
+            builder.AddRegistry(key.ToString(), "count-key", "count-value");
+        }
+
+        if (options.DeleteKeyChars >= 0)
+        {
+            const string prefix = @"HKEY_LOCAL_MACHINE\Software\";
+
+            builder.AddDeleteKey(prefix + new string('a', options.DeleteKeyChars - prefix.Length));
+        }
+
+        if (options.DeleteValueChars >= 0)
+        {
+            const string prefix = @"HKEY_LOCAL_MACHINE\Software\";
+
+            builder.AddDeleteValue(prefix + new string('a', options.DeleteValueChars - prefix.Length),
+                                   "Doomed");
+        }
+
+        foreach (DeleteSpec delete in options.Deletes)
+        {
+            switch (delete.Kind)
+            {
+                case "file":
+                    builder.AddDeleteFile(delete.Path, delete.Extra);
+                    break;
+                case "key":
+                    builder.AddDeleteKey(delete.Path);
+                    break;
+                default:
+                    builder.AddDeleteValue(delete.Path, delete.Extra);
+                    break;
+            }
+        }
+
+        byte[] stub = File.ReadAllBytes(options.Stub);
+        byte[] packed = options.PrefixLength >= 0
+                            ? builder.Build(stub, options.PrefixLength)
+                            : builder.Build(stub);
+
+        File.WriteAllBytes(options.Output, packed);
+        Console.WriteLine("WROTE " + options.Output + " " + packed.Length + " bytes (" +
+                          builder.EntryCount + " entries, " + builder.ValueCount + " values)");
+
+        return 0;
+    }
+
+    // ------------------------------------------------------------------ dump
+
+    private static int Dump(string[] args)
+    {
+        if (args.Length != 2)
+            throw new ArgumentException("dump <file>");
+
+        ContainerImage image = ContainerReader.Read(File.ReadAllBytes(args[1]));
+
+        Console.WriteLine("version=" + image.Version + " flags=" + image.Flags +
+                          " prefix=" + image.PrefixSize + " entries=" + image.Entries.Count +
+                          " values=" + image.Values.Count + " payload=" + image.PayloadIndex +
+                          " total=" + image.Image.Length);
+
+        for (int i = 0; i < image.Entries.Count; i++)
+        {
+            ContainerEntryInfo entry = image.Entries[i];
+
+            Console.WriteLine("entry " + i + " kind=" + (uint)entry.Kind + " flags=" + entry.Flags +
+                              " size=" + entry.LogicalSize + " stored=" + entry.StoredSize +
+                              " offset=" + entry.Offset + " extra=" +
+                              (entry.Extra == null ? "<none>" : "'" + entry.Extra + "'") +
+                              " path='" + entry.Path + "'");
+        }
+
+        for (int i = 0; i < image.Values.Count; i++)
+        {
+            ContainerValueInfo value = image.Values[i];
+
+            Console.WriteLine("value " + i + " key='" + value.Key + "' name='" +
+                              (value.Name ?? "<default>") + "' type=" + (uint)value.Kind +
+                              " size=" + value.Data.Length + " hex=" + ToHex(value.Data));
+        }
+
+        ContainerSplashInfo splash;
+
+        if (image.TryGetSplash(out splash))
+            Console.WriteLine("splash label='" + splash.Label + "' timeout=" + splash.TimeoutMs +
+                              " flags=" + splash.Flags + " image=" + splash.Image.Length + " bytes");
+
+        return 0;
+    }
+
+    // --------------------------------------------------------------- extract
+
+    private static int Extract(string[] args)
+    {
+        if (args.Length != 4)
+            throw new ArgumentException("extract <file> <entry-index> <out>");
+
+        ContainerImage image = ContainerReader.Read(File.ReadAllBytes(args[1]));
+        byte[] data = image.GetEntryData(int.Parse(args[2], CultureInfo.InvariantCulture));
+
+        File.WriteAllBytes(args[3], data);
+        Console.WriteLine("EXTRACTED entry " + args[2] + " " + data.Length + " bytes -> " + args[3]);
+
+        return 0;
+    }
+
+    // ---------------------------------------------------------------- verify
+
+    private static int Verify(string[] args)
+    {
+        if (args.Length != 2)
+            throw new ArgumentException("verify <file>");
+
+        byte[] file = File.ReadAllBytes(args[1]);
+        ContainerImage image = ContainerReader.Read(file);
+        int failures = 0;
+
+        for (int i = 0; i < image.Entries.Count; i++)
+        {
+            ContainerEntryInfo entry = image.Entries[i];
+
+            try
+            {
+                byte[] data = image.GetEntryData(i);
+
+                if (data.Length != entry.LogicalSize)
+                {
+                    Console.WriteLine("FAIL entry " + i + " " + entry.Path + ": " + data.Length +
+                                      " bytes, expected " + entry.LogicalSize);
+                    failures++;
+                    continue;
+                }
+
+                Console.WriteLine("OK entry " + i + " kind=" + (uint)entry.Kind + " " + entry.Path +
+                                  " " + data.Length + " bytes" +
+                                  (entry.IsCompressed ? " (inflated)" : ""));
+            }
+            catch (InvalidDataException ex)
+            {
+                Console.WriteLine("FAIL entry " + i + " " + entry.Path + ": " + ex.Message);
+                failures++;
+            }
+        }
+
+        Console.WriteLine(failures == 0 ? "VERIFY OK" : "VERIFY FAILED");
+
+        return failures == 0 ? 0 : 1;
+    }
+
+    // ---------------------------------------------------------------- limits
+
+    /// <summary>
+    /// The writer's numeric limits, checked without packing gigabytes. The
+    /// compression decision is a pure function of the logical size, and the
+    /// container it produces at each boundary is fabricated byte for byte so the
+    /// reader can be asked about it directly -- the same ContainerReader.Read
+    /// call ContainerBuilder.Verify makes on every build. The packed-image and
+    /// registry-key ceilings are likewise predicates, so their boundaries are
+    /// checked without allocating a 256 MiB image.
+    /// </summary>
+    private static int Limits(string[] args)
+    {
+        if (args.Length != 1)
+            throw new ArgumentException("limits");
+
+        const long ceiling = 256L * 1024 * 1024;
+        int failures = 0;
+        ContainerImage parsed;
+        string error;
+        string note;
+
+        failures += Check("MayCompress(" + ceiling + ") is true: the boundary still compresses",
+                          ContainerBuilder.MayCompress(ceiling), true);
+        failures += Check("MayCompress(" + (ceiling + 1) + ") is false: stored raw",
+                          ContainerBuilder.MayCompress(ceiling + 1), false);
+        failures += Check("MayCompress(" + (ContainerFormat.CompressMin - 1) + ") is false: below the minimum",
+                          ContainerBuilder.MayCompress(ContainerFormat.CompressMin - 1), false);
+        failures += Check("MayCompress(" + ContainerFormat.CompressMin + ") is true",
+                          ContainerBuilder.MayCompress(ContainerFormat.CompressMin), true);
+        failures += Check("the skip reason for " + (ceiling + 1) + " names the limit",
+                          (note = ContainerBuilder.DescribeCompressionSkip(ceiling + 1)) != null &&
+                          note.IndexOf(ceiling.ToString(CultureInfo.InvariantCulture),
+                                       StringComparison.Ordinal) >= 0, true);
+        failures += Check("the exact boundary has no skip reason",
+                          ContainerBuilder.DescribeCompressionSkip(ceiling) == null, true);
+
+        // A real zlib stream, small enough to hold in memory: the reader checks
+        // the two header bytes and the stored length, not the expanded body.
+        byte[] stream = ZlibCodec.Compress(new byte[4096]);
+        byte[] atCeiling = Fabricate(true, ceiling, stream.Length, stream);
+
+        failures += Check("the reader accepts a compressed entry declaring exactly 256 MiB",
+                          ContainerReader.TryRead(atCeiling, out parsed, out error), true);
+        failures += Check("...and reports the declared size and the compressed flag",
+                          parsed != null && parsed.Entries[0].LogicalSize == ceiling &&
+                          parsed.Entries[0].IsCompressed, true);
+
+        byte[] overCeiling = Fabricate(true, ceiling + 1, stream.Length, stream);
+
+        failures += Check("the self-check rejects a compressed entry one byte over the ceiling",
+                          !ContainerReader.TryRead(overCeiling, out parsed, out error), true);
+        failures += Check("...naming the entry, not the file: " + (error ?? "<accepted>"),
+                          error != null && error.IndexOf("compressed", StringComparison.Ordinal) >= 0, true);
+
+        // The shape the writer emits for an oversized entry: uncompressed, so
+        // stored size == logical size. One allocation, no payload copy.
+        byte[] raw = Fabricate(false, ceiling + 1, ceiling + 1, null);
+
+        failures += Check("the reader accepts an uncompressed 256 MiB + 1 entry (the raw shape)",
+                          ContainerReader.TryRead(raw, out parsed, out error), true);
+        failures += Check("...with stored size equal to the logical size",
+                          parsed != null && parsed.Entries[0].StoredSize == ceiling + 1 &&
+                          !parsed.Entries[0].IsCompressed, true);
+
+        raw = null;
+
+        // The value-name rule: a NUL-terminated field, so one character less
+        // than the reader's 32767-unit ceiling.
+        string atLimit = new string('a', ContainerFormat.MaxPathLength);
+        var builder = new ContainerBuilder();
+
+        builder.AddPayload(@"Z:\a.exe", new byte[] { 0x4d, 0x5a, 0x90, 0x00 });
+
+        string apiError = null;
+
+        try
+        {
+            builder.AddRegistry(@"HKLM\Software\Contract", atLimit, "v");
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("AddRegistry accepts a " + ContainerFormat.MaxPathLength + "-character value name",
+                          apiError == null, true);
+
+        byte[] named = null;
+
+        try
+        {
+            named = builder.BuildContainer();
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("the container with the longest value name builds and self-checks",
+                          named != null, true);
+        failures += Check("...and the name reads back unchanged",
+                          named != null && ContainerReader.TryRead(named, out parsed, out error) &&
+                          parsed.Values[0].Name == atLimit, true);
+
+        string over = new string('a', ContainerFormat.MaxPathLength + 1);
+        string message = null;
+
+        try
+        {
+            new ContainerBuilder().AddRegistry(@"HKLM\Software\Contract", over, "v");
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+
+        failures += Check("AddRegistry rejects a " + over.Length + "-character value name", message != null, true);
+        failures += Check("...naming the limit: " + (message ?? "<no exception>"),
+                          message != null && message.IndexOf(
+                              ContainerFormat.MaxPathLength.ToString(CultureInfo.InvariantCulture),
+                              StringComparison.Ordinal) >= 0, true);
+
+        message = null;
+
+        try
+        {
+            new ContainerBuilder().AddDeleteValue(@"HKLM\Software\Contract", over);
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+
+        failures += Check("AddDeleteValue applies the same rule", message != null, true);
+
+        // The packed-image ceiling is now a mapping/address-space property:
+        // the stub maps its own file as one view and serves entries from it.
+        // x64 accepts up to 1 TiB, the 32-bit stub up to 1 GiB (a single
+        // contiguous view in a 2 GiB user address space; size_t is 32 bits).
+        // The decision is a pure function of size + stub machine, so every
+        // boundary is proved here instead of allocating a huge image.
+        const ushort machineX64 = 0x8664;
+        const ushort machineX86 = 0x014c;
+
+        string imageProblem = ContainerBuilder.DescribePackedImageLimit(
+            ContainerFormat.MaxPackedImageSizeX64, machineX64);
+
+        failures += Check("DescribePackedImageLimit accepts exactly the x64 ceiling",
+                          imageProblem == null, true);
+
+        imageProblem = ContainerBuilder.DescribePackedImageLimit(
+            ContainerFormat.MaxPackedImageSizeX64 + 1, machineX64);
+        failures += Check("DescribePackedImageLimit refuses one byte over the x64 ceiling",
+                          imageProblem != null, true);
+        failures += Check("...naming the limit: " + imageProblem,
+                          imageProblem != null &&
+                          imageProblem.IndexOf("1099511627776", StringComparison.Ordinal) >= 0, true);
+
+        failures += Check("a 300 MiB image is accepted on x64 (the 256 MiB wall is gone)",
+                          ContainerBuilder.DescribePackedImageLimit(300L * 1024 * 1024, machineX64) == null,
+                          true);
+        failures += Check("a 300 MiB image is accepted on the 32-bit stub too",
+                          ContainerBuilder.DescribePackedImageLimit(300L * 1024 * 1024, machineX86) == null,
+                          true);
+
+        imageProblem = ContainerBuilder.DescribePackedImageLimit(
+            ContainerFormat.MaxPackedImageSizeX86, machineX86);
+        failures += Check("DescribePackedImageLimit accepts exactly 1 GiB on the 32-bit stub",
+                          imageProblem == null, true);
+
+        imageProblem = ContainerBuilder.DescribePackedImageLimit(
+            ContainerFormat.MaxPackedImageSizeX86 + 1, machineX86);
+        failures += Check("DescribePackedImageLimit refuses one byte over 1 GiB on the 32-bit stub",
+                          imageProblem != null, true);
+        failures += Check("...naming the 32-bit view and suggesting the x64 stub: " + imageProblem,
+                          imageProblem != null &&
+                          imageProblem.IndexOf("1 GiB", StringComparison.Ordinal) >= 0 &&
+                          imageProblem.IndexOf("x64 stub", StringComparison.Ordinal) >= 0, true);
+
+        var sized = new ContainerBuilder();
+
+        sized.AddPayload(@"Z:\a.exe", new byte[] { 0x4d, 0x5a, 0x90, 0x00 });
+
+        long measured = sized.MeasureContainerLength();
+        byte[] sizedBytes = sized.BuildContainer();
+
+        failures += Check("MeasureContainerLength predicts the built container exactly (" + measured +
+                          " bytes)", measured == sizedBytes.Length, true);
+        long prefixAtLimit = ContainerFormat.MaxPackedImageSizeX64 - sizedBytes.Length;
+
+        failures += Check("stub prefix + container exactly at the x64 ceiling is accepted",
+                          ContainerBuilder.DescribePackedImageLimit(prefixAtLimit + sizedBytes.Length,
+                                                                    machineX64) == null,
+                          true);
+        failures += Check("...one more byte of stub prefix is refused",
+                          ContainerBuilder.DescribePackedImageLimit(
+                              prefixAtLimit + 1 + sizedBytes.Length, machineX64) != null, true);
+
+        // The registry key ceiling: the stub's store expands a hive root and
+        // copies the result into CAG_REG_MAX_PATH characters (1024, NUL
+        // included). HKEY_LOCAL_MACHINE expands to "\Registry\Machine", one
+        // character shorter, so 1024 characters is the boundary that both packs
+        // and seeds; 1025 and any key whose expansion would not fit are refused.
+        const string keyPrefix = @"HKEY_LOCAL_MACHINE\Software\";
+        string keyAtLimit = keyPrefix +
+                            new string('a', ContainerPaths.MaxRegistryKeyLength - keyPrefix.Length);
+        string keyOver = keyAtLimit + "a";
+
+        apiError = null;
+
+        var keyed = new ContainerBuilder();
+
+        keyed.AddPayload(@"Z:\a.exe", new byte[] { 0x4d, 0x5a, 0x90, 0x00 });
+
+        try
+        {
+            keyed.AddRegistry(keyAtLimit, "Probe", "v");
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("AddRegistry accepts a " + keyAtLimit.Length + "-character key path",
+                          apiError == null, true);
+
+        byte[] keyedBytes = null;
+
+        try
+        {
+            keyedBytes = keyed.BuildContainer();
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("the 1024-character key builds and self-checks", keyedBytes != null, true);
+        failures += Check("...and reads back unchanged",
+                          keyedBytes != null && ContainerReader.TryRead(keyedBytes, out parsed, out error) &&
+                          parsed.Values[0].Key == keyAtLimit, true);
+
+        message = null;
+
+        try
+        {
+            new ContainerBuilder().AddRegistry(keyOver, "Probe", "v");
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+
+        failures += Check("AddRegistry rejects a " + keyOver.Length + "-character key path",
+                          message != null, true);
+        failures += Check("...naming the 1024-character limit: " + message,
+                          message != null && message.IndexOf("1024", StringComparison.Ordinal) >= 0, true);
+
+        message = null;
+
+        try
+        {
+            new ContainerBuilder().AddRegistry(@"HKLM\Software\" + new string('a', 1000), "Probe", "v");
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+
+        failures += Check("AddRegistry refuses a key whose hive expansion passes 1024 characters",
+                          message != null && message.IndexOf("1024", StringComparison.Ordinal) >= 0, true);
+
+        apiError = null;
+
+        try
+        {
+            new ContainerBuilder().AddDeleteKey(keyAtLimit);
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("AddDeleteKey accepts a " + keyAtLimit.Length + "-character key path",
+                          apiError == null, true);
+
+        message = null;
+
+        try
+        {
+            new ContainerBuilder().AddDeleteKey(keyOver);
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+
+        failures += Check("AddDeleteKey rejects 1025 and names 1024",
+                          message != null && message.IndexOf("1024", StringComparison.Ordinal) >= 0, true);
+
+        apiError = null;
+
+        try
+        {
+            new ContainerBuilder().AddDeleteValue(keyAtLimit, "Secret");
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("AddDeleteValue accepts a 1024-character parent key", apiError == null, true);
+
+        message = null;
+
+        try
+        {
+            new ContainerBuilder().AddDeleteValue(keyOver, "Secret");
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+
+        failures += Check("AddDeleteValue rejects 1025 and names 1024",
+                          message != null && message.IndexOf("1024", StringComparison.Ordinal) >= 0, true);
+
+        // The component ceiling: the store counts every component of the
+        // expanded path, the hive's own included, and refuses more than 96.
+        // An HKEY_LOCAL_MACHINE key therefore tops out at 95 own components.
+        var componentKey = new System.Text.StringBuilder("HKEY_LOCAL_MACHINE");
+
+        for (int i = 0; i < ContainerPaths.MaxRegistryComponents - 1; i++)
+            componentKey.Append("\\k").Append(i.ToString(CultureInfo.InvariantCulture));
+
+        apiError = null;
+
+        try
+        {
+            var deep = new ContainerBuilder();
+
+            deep.AddPayload(@"Z:\a.exe", new byte[] { 0x4d, 0x5a, 0x90, 0x00 });
+            deep.AddRegistry(componentKey.ToString(), "Probe", "v");
+            deep.BuildContainer();
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("a key with " + (ContainerPaths.MaxRegistryComponents - 1) +
+                          " components packs (the hive adds the last one)", apiError == null, true);
+
+        message = null;
+
+        try
+        {
+            new ContainerBuilder().AddRegistry(componentKey.ToString() + "\\one-more", "Probe", "v");
+        }
+        catch (ArgumentException ex)
+        {
+            message = ex.Message;
+        }
+
+        failures += Check("one component more is refused and names " + ContainerPaths.MaxRegistryComponents,
+                          message != null &&
+                          message.IndexOf(ContainerPaths.MaxRegistryComponents.ToString(
+                              CultureInfo.InvariantCulture), StringComparison.Ordinal) >= 0, true);
+
+        // Entry paths keep their own, much larger ceiling: the registry cap
+        // must not leak into the file-path rule. Components stay inside Win32's
+        // 255-character limit, so the path is built from many of them.
+        var pathText = new System.Text.StringBuilder(@"Z:\");
+
+        for (int i = 0; i < 127; i++)
+            pathText.Append(new string('p', 255)).Append('\\');
+        pathText.Append(new string('p', 251));
+
+        string pathAtLimit = pathText.ToString();
+
+        apiError = null;
+
+        try
+        {
+            var pathed = new ContainerBuilder();
+
+            pathed.AddPayload(pathAtLimit, new byte[] { 0x4d, 0x5a, 0x90, 0x00 });
+            pathed.BuildContainer();
+        }
+        catch (Exception ex)
+        {
+            apiError = ex.Message;
+        }
+
+        failures += Check("an entry path at the container limit (" + pathAtLimit.Length +
+                          " chars) still packs", apiError == null, true);
+
+        Console.WriteLine(failures == 0 ? "LIMITS OK" : "LIMITS FAILED");
+
+        return failures == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Builds the exact bytes the writer emits for a one-entry container:
+    /// header, one kind=Exe record, the data block, the end marker. The data
+    /// block is left zeroed when <paramref name="stored"/> is null, so a
+    /// 256 MiB + 1 uncompressed entry costs one allocation rather than two.
+    /// </summary>
+    private static byte[] Fabricate(bool compressed, long logical, long storedSize, byte[] stored)
+    {
+        byte[] path = Wide("C:\\a.exe", true);
+        int meta = ContainerFormat.HeaderSize + 8 + path.Length + 16 + 16;
+        int dataOffset = (meta + 7) & ~7;
+        long total = (long)dataOffset + storedSize + ContainerFormat.EndSize;
+
+        if (total > int.MaxValue)
+            throw new InvalidOperationException("fabricated image is too large");
+
+        byte[] image = new byte[(int)total];
+        int p = ContainerFormat.HeaderSize;
+
+        WriteU32(image, 0, ContainerFormat.Magic);
+        WriteU32(image, 4, ContainerFormat.Version);
+        WriteU32(image, 8, 1);
+        WriteU32(image, 12, 0);
+        WriteU32(image, 16, 0);
+        WriteU32(image, 20, 0);
+
+        WriteU32(image, p, (uint)ContainerEntryKind.Exe);
+        WriteU32(image, p + 4, (uint)path.Length);
+        Buffer.BlockCopy(path, 0, image, p + 8, path.Length);
+        p += 8 + path.Length;
+        WriteU64(image, p, (ulong)logical);
+        WriteU64(image, p + 8, (ulong)dataOffset);
+        p += 16;
+        WriteU32(image, p, compressed ? (uint)ContainerEntryFlag.Compressed : 0u);
+        WriteU32(image, p + 4, 0);
+        WriteU64(image, p + 8, (ulong)storedSize);
+        p += 16;
+
+        if (p > dataOffset)
+            throw new InvalidOperationException("fabricated metadata outgrew its region");
+
+        if (stored != null)
+        {
+            Buffer.BlockCopy(stored, 0, image, dataOffset, stored.Length);
+        }
+        else
+        {
+            image[dataOffset] = 0x4d;
+            image[dataOffset + 1] = 0x5a;
+        }
+
+        WriteU32(image, image.Length - ContainerFormat.EndSize, ContainerFormat.EndMagic);
+        WriteU64(image, image.Length - ContainerFormat.EndSize + 4, (ulong)image.Length);
+
+        return image;
+    }
+
+    private static int Check(string what, bool actual, bool expected)
+    {
+        bool ok = actual == expected;
+
+        Console.WriteLine((ok ? "ok   " : "FAIL ") + what + (ok ? string.Empty : " (got " + actual + ")"));
+
+        return ok ? 0 : 1;
+    }
+
+    private static void WriteU32(byte[] buffer, int offset, uint value)
+    {
+        buffer[offset] = (byte)value;
+        buffer[offset + 1] = (byte)(value >> 8);
+        buffer[offset + 2] = (byte)(value >> 16);
+        buffer[offset + 3] = (byte)(value >> 24);
+    }
+
+    private static void WriteU64(byte[] buffer, int offset, ulong value)
+    {
+        for (int i = 0; i < 8; i++)
+            buffer[offset + i] = (byte)(value >> (i * 8));
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private static string Next(string[] args, ref int i)
+    {
+        if (i + 1 >= args.Length)
+            throw new ArgumentException("missing value after '" + args[i] + "'");
+
+        return args[++i];
+    }
+
+    private static byte[] Wide(string text, bool terminate)
+    {
+        byte[] bytes = new byte[(text.Length + (terminate ? 1 : 0)) * 2];
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            bytes[i * 2] = (byte)text[i];
+            bytes[i * 2 + 1] = (byte)(text[i] >> 8);
+        }
+
+        return bytes;
+    }
+
+    private static byte[] FromHex(string hex)
+    {
+        hex = hex.Replace(" ", string.Empty).Replace("-", string.Empty);
+
+        byte[] bytes = new byte[hex.Length / 2];
+
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = byte.Parse(hex.Substring(i * 2, 2), NumberStyles.HexNumber,
+                                  CultureInfo.InvariantCulture);
+
+        return bytes;
+    }
+
+    private static string ToHex(byte[] bytes)
+    {
+        char[] chars = new char[bytes.Length * 2];
+
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            chars[i * 2] = HexDigit(bytes[i] >> 4);
+            chars[i * 2 + 1] = HexDigit(bytes[i] & 0xf);
+        }
+
+        return new string(chars);
+    }
+
+    private static char HexDigit(int value)
+    {
+        return (char)(value < 10 ? '0' + value : 'a' + (value - 10));
+    }
+}

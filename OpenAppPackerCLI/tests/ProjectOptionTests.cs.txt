@@ -1,0 +1,138 @@
+/*
+ * ProjectOptionTests.cs -- the .oaproj side of the packed-input override.
+ *
+ * The GUI's project model is internal, so this harness reflects over the built
+ * OpenAppPacker.exe: create a PackProject, turn Options.AllowPackedInput on,
+ * Save, read the XML, Load into a fresh project, and check the value survived.
+ * A project written before the element existed must load with the option off.
+ *
+ * The harness is x86 because the GUI assembly is x86. It prints PASS/FAIL and
+ * exits non-zero if any check failed.
+ */
+
+using System;
+using System.IO;
+using System.Reflection;
+
+internal static class ProjectOptionTests
+{
+    private static int _failures;
+
+    private static int Main(string[] args)
+    {
+        if (args.Length < 2)
+        {
+            Console.Error.WriteLine("usage: ProjectOptionTests <OpenAppPacker.exe> <work-dir>");
+            return 2;
+        }
+
+        string gui = Path.GetFullPath(args[0]);
+        string work = Path.GetFullPath(args[1]);
+
+        Assembly assembly = Assembly.LoadFrom(gui);
+        Type projectType = assembly.GetType("OpenAppPacker.Model.PackProject", true);
+        Type fileType = assembly.GetType("OpenAppPacker.Model.ProjectFile", true);
+
+        FieldInfo optionsField = projectType.GetField("Options", BindingFlags.Public | BindingFlags.Instance);
+        Type optionsType = optionsField.FieldType;
+        FieldInfo allowField = optionsType.GetField("AllowPackedInput", BindingFlags.Public | BindingFlags.Instance);
+        MethodInfo save = fileType.GetMethod("Save", BindingFlags.Public | BindingFlags.Static,
+                                             null, new[] { projectType, typeof(string) }, null);
+        MethodInfo load = fileType.GetMethod("Load", BindingFlags.Public | BindingFlags.Static,
+                                             null, new[] { projectType, typeof(string) }, null);
+
+        if (optionsField == null || allowField == null || save == null || load == null)
+        {
+            Console.Error.WriteLine("FAIL: the GUI assembly has no PackProject.Options.AllowPackedInput or ProjectFile.Save/Load");
+            return 1;
+        }
+
+        object project = Activator.CreateInstance(projectType);
+        projectType.GetField("InputExePath").SetValue(project, @"C:\probe.exe");
+        allowField.SetValue(optionsField.GetValue(project), true);
+
+        string path = Path.Combine(work, "roundtrip.oaproj");
+        save.Invoke(null, new[] { project, path });
+
+        string xml = File.ReadAllText(path);
+        Check("Save writes <AllowPackedInput>true</AllowPackedInput>",
+              xml.IndexOf("<AllowPackedInput>true</AllowPackedInput>", StringComparison.Ordinal) >= 0,
+              "element missing from " + path);
+
+        object loaded = Activator.CreateInstance(projectType);
+        load.Invoke(null, new[] { loaded, path });
+        bool value = (bool)allowField.GetValue(optionsField.GetValue(loaded));
+        Check("Load restores AllowPackedInput=true", value, "got " + value);
+
+        string legacyPath = Path.Combine(work, "legacy.oaproj");
+        File.WriteAllText(legacyPath,
+                          "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" +
+                          "<OpenAppPackerProject version=\"1\">\r\n" +
+                          "  <Application><InputExe>C:\\probe.exe</InputExe></Application>\r\n" +
+                          "  <Options><CompressFiles>false</CompressFiles></Options>\r\n" +
+                          "</OpenAppPackerProject>\r\n");
+
+        object legacy = Activator.CreateInstance(projectType);
+        load.Invoke(null, new[] { legacy, legacyPath });
+        bool legacyValue = (bool)allowField.GetValue(optionsField.GetValue(legacy));
+        Check("a project without the element loads with the option off", !legacyValue,
+              "got " + legacyValue);
+
+        // The cache directory is a GUI-visible option too: Save must write it,
+        // Load must restore it, and a project written before the element existed
+        // must load with no directory (the stub's default), not with a null that
+        // would make the next Save throw.
+        FieldInfo cacheDirField = optionsType.GetField("CacheDirectory",
+                                                       BindingFlags.Public | BindingFlags.Instance);
+        FieldInfo cacheFlagField = optionsType.GetField("CacheUncompressedFiles",
+                                                        BindingFlags.Public | BindingFlags.Instance);
+        Check("the options model has CacheDirectory and CacheUncompressedFiles",
+              cacheDirField != null && cacheFlagField != null, "field missing");
+
+        if (cacheDirField != null && cacheFlagField != null)
+        {
+            const string wanted = @"D:\Acme\cache";
+            object options = optionsField.GetValue(project);
+            cacheDirField.SetValue(options, wanted);
+            cacheFlagField.SetValue(options, true);
+
+            string cachePath = Path.Combine(work, "cachedir.oaproj");
+            save.Invoke(null, new[] { project, cachePath });
+
+            string cacheXml = File.ReadAllText(cachePath);
+            Check("Save writes <CacheDirectory>D:\\Acme\\cache</CacheDirectory>",
+                  cacheXml.IndexOf("<CacheDirectory>D:\\Acme\\cache</CacheDirectory>",
+                                   StringComparison.Ordinal) >= 0,
+                  "element missing from " + cachePath);
+
+            object cacheLoaded = Activator.CreateInstance(projectType);
+            load.Invoke(null, new[] { cacheLoaded, cachePath });
+            object loadedOptions = optionsField.GetValue(cacheLoaded);
+            string restored = (string)cacheDirField.GetValue(loadedOptions);
+            bool restoredFlag = (bool)cacheFlagField.GetValue(loadedOptions);
+            Check("Load restores CacheDirectory", restored == wanted, "got '" + restored + "'");
+            Check("Load restores CacheUncompressedFiles", restoredFlag, "got " + restoredFlag);
+
+            string noDir = (string)cacheDirField.GetValue(optionsField.GetValue(legacy));
+            Check("a project without <CacheDirectory> loads with no directory",
+                  string.IsNullOrEmpty(noDir), "got '" + noDir + "'");
+        }
+
+        Console.WriteLine(_failures == 0
+                              ? "ALL PROJECT OPTION CHECKS PASSED"
+                              : _failures + " PROJECT OPTION CHECK(S) FAILED");
+        return _failures == 0 ? 0 : 1;
+    }
+
+    private static void Check(string name, bool ok, string detail)
+    {
+        if (ok)
+        {
+            Console.WriteLine("PASS  " + name);
+            return;
+        }
+
+        _failures++;
+        Console.WriteLine("FAIL  " + name + "  (" + detail + ")");
+    }
+}

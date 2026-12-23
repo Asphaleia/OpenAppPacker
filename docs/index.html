@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAppPacker — Open-Source Windows Application Packer</title>
+  <meta name="description" content="Pack a Windows app into one executable with OpenAppPacker: virtual file system, registry virtualization, nothing extracted to disk. Free and open source, MIT.">
+  <meta name="keywords" content="OpenAppPacker, Windows application packer, pack a Windows app into one executable, virtual file system, registry virtualization, no extraction to disk, single-file application, portable Windows app, open source packer, MIT license, Windows 10, Windows 11, CLI, oaproj">
+  <meta name="author" content="OpenAppPacker contributors">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0B2522">
+  <link rel="canonical" href="https://asphaleia.github.io/OpenAppPacker/">
+  <link rel="icon" type="image/png" href="images/icon.png">
+  <link rel="apple-touch-icon" href="images/icon.png">
+  <link rel="stylesheet" href="assets/site.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OpenAppPacker">
+  <meta property="og:title" content="OpenAppPacker — Open-Source Windows Application Packer">
+  <meta property="og:description" content="Pack a Windows app into one executable with OpenAppPacker: virtual file system, registry virtualization, nothing extracted to disk. Free and open source, MIT.">
+  <meta property="og:url" content="https://asphaleia.github.io/OpenAppPacker/">
+  <meta property="og:image" content="https://asphaleia.github.io/OpenAppPacker/images/banner.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="OpenAppPacker Banner: Windows Application Packer with a Virtual File System, Registry Virtualization and Nothing Extracted to Disk, Beside a Screenshot of the Desktop App.">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OpenAppPacker — Open-Source Windows Application Packer">
+  <meta name="twitter:description" content="Pack a Windows app into one executable with OpenAppPacker: virtual file system, registry virtualization, nothing extracted to disk. Free and open source, MIT.">
+  <meta name="twitter:image" content="https://asphaleia.github.io/OpenAppPacker/images/banner.png">
+  <meta name="twitter:image:alt" content="OpenAppPacker Banner: Windows Application Packer with a Virtual File System, Registry Virtualization and Nothing Extracted to Disk.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "OpenAppPacker",
+    "description": "Open-source Windows application packer that combines a program, its files and its registry values into one executable. A virtual file system and a virtual registry serve them from memory, so nothing is extracted to disk.",
+    "url": "https://asphaleia.github.io/OpenAppPacker/",
+    "image": "https://asphaleia.github.io/OpenAppPacker/images/banner.png",
+    "softwareVersion": "0.1.0",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "DeveloperApplication",
+    "license": "https://opensource.org/licenses/MIT",
+    "codeRepository": "https://github.com/Asphaleia/OpenAppPacker",
+    "downloadUrl": "https://github.com/Asphaleia/OpenAppPacker/releases/latest",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "OpenAppPacker contributors",
+      "url": "https://github.com/Asphaleia/OpenAppPacker"
+    }
+  }
+  </script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="site-nav" aria-label="Primary">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <img src="images/icon.png" alt="OpenAppPacker icon" width="28" height="28">
+        <span>OpenAppPacker</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#screenshots">Screenshots</a></li>
+        <li><a href="#download">Download</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a class="nav-github" href="https://github.com/Asphaleia/OpenAppPacker" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap hero-inner">
+      <img class="hero-icon" src="images/icon.png" alt="OpenAppPacker application icon" width="92" height="92">
+      <p class="eyebrow"><span class="nowrap">Open Source</span> <span class="nowrap">· MIT License</span> <span class="nowrap">· Windows 10 &amp; 11</span></p>
+      <h1><span class="nowrap">OpenAppPacker —</span> <span class="nowrap">Open-Source</span> Windows Application Packer</h1>
+      <p class="lede">Pack a Windows application — its DLLs, data files and registry values — into a single executable. At launch the packed app reads everything from memory: nothing is extracted to disk, and the machine's real files and registry stay untouched.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/Asphaleia/OpenAppPacker/releases/latest" rel="noopener">Download for Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/Asphaleia/OpenAppPacker" rel="noopener">View Source</a>
+      </div>
+      <p class="hero-note">Desktop app, command-line tool and both stubs in one release zip · <a href="#download">Download options</a></p>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <section id="features" class="section" aria-labelledby="features-title">
+      <div class="wrap">
+        <p class="kicker">Features</p>
+        <h2 id="features-title">Everything an App Needs, Inside One Executable</h2>
+        <p class="section-lede">OpenAppPacker combines a program, the files it reads and the registry values it expects into a single self-contained file — and keeps them out of the way of the machine it runs on.</p>
+        <ul class="feature-grid">
+          <li class="card">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            </span>
+            <h3>Virtual File System</h3>
+            <p>Embedded files, DLLs and folders appear at the paths the application expects. With write virtualization on, writes, deletes and renames are kept in memory and the real files stay as they were.</p>
+          </li>
+          <li class="card">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"/><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+            </span>
+            <h3>Registry Virtualization</h3>
+            <p>Registry values are served from the package, and eleven value types are carried end to end. With write virtualization on, registry writes are redirected and the real hive is untouched.</p>
+          </li>
+          <li class="card">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>
+            </span>
+            <h3>Nothing is Extracted to Disk</h3>
+            <p>Payload bytes are mapped from the container appended to the stub and stay in memory: no sandbox folder, no temp extraction, no install step. An opt-in entry cache can reuse decompressed entries; it is off by default.</p>
+          </li>
+          <li class="card">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>
+            </span>
+            <h3>Command Line</h3>
+            <p>Start the payload with your own command line, using tokens for the exe path, temp directory and profile folders. Hide virtual-only names from standard file dialogs and write an optional debug log.</p>
+          </li>
+          <li class="card">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>
+            </span>
+            <h3>Icon, Version and Splash</h3>
+            <p>Replace the program icon and the version resource Windows reports. Add a PNG splash screen while the app starts, held for a set time or closed once the first window appears.</p>
+          </li>
+          <li class="card">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><circle cx="12" cy="13.5" r="3"/></svg>
+            </span>
+            <h3>Snapshots</h3>
+            <p>Capture a system snapshot of files and registry keys, take a second one later, compare the two, and turn the difference into a ready-to-edit <code>.oaproj</code> project.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="screenshots" class="section section-alt" aria-labelledby="screenshots-title">
+      <div class="wrap">
+        <p class="kicker">Screenshots</p>
+        <h2 id="screenshots-title">The Desktop Application</h2>
+        <p class="section-lede"><code>OpenAppPacker.exe</code> edits a project through seven pages — file system, registry, build options, program icon, version info, splash screen and build log. The Build button packs in-process through the same library the CLI uses.</p>
+        <div class="shots">
+          <figure class="shot wide">
+            <a class="shot-link" href="images/screenshot-file-system.png"><img src="images/screenshot-file-system.png" width="1296" height="839" loading="lazy" decoding="async" alt="OpenAppPacker desktop app on the File system tab: a virtual file tree with settings.ini, plugin.dll and a reports folder plus system drive paths, a source path list and a details pane for the selected folder."></a>
+            <figcaption><strong>File System</strong> — map files, folders and system paths into the virtual file system; the details pane shows where each entry is mounted.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-link" href="images/screenshot-registry.png"><img src="images/screenshot-registry.png" width="1296" height="839" loading="lazy" decoding="async" alt="OpenAppPacker Registry tab: an HKEY_LOCAL_MACHINE software key with three values in the list view and key details on the right."></a>
+            <figcaption><strong>Registry</strong> — import registry keys or .reg files and edit values in the 32-bit or 64-bit view.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-link" href="images/screenshot-build-options.png"><img src="images/screenshot-build-options.png" width="1296" height="839" loading="lazy" decoding="async" alt="OpenAppPacker Build options tab: runtime and container checkboxes for virtualized writes, compression, environment sharing, debug logging and dialog filtering."></a>
+            <figcaption><strong>Build Options</strong> — choose virtualized writes, compression, environment sharing, debug logging and the entry cache.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-link" href="images/screenshot-program-icon.png"><img src="images/screenshot-program-icon.png" width="1296" height="839" loading="lazy" decoding="async" alt="OpenAppPacker Program icon tab with options to keep the source program's icon or choose a custom icon file, above an icon preview area."></a>
+            <figcaption><strong>Program Icon</strong> — keep the source program's icon or choose a custom .ico for Explorer, the taskbar and Alt-Tab.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-link" href="images/screenshot-version-info.png"><img src="images/screenshot-version-info.png" width="1296" height="839" loading="lazy" decoding="async" alt="OpenAppPacker Version info tab with fields for file version, file description, copyright, product name and company name that replace the source version resource."></a>
+            <figcaption><strong>Version Info</strong> — replace the version resource the packed executable reports to Windows.</figcaption>
+          </figure>
+          <figure class="shot">
+            <a class="shot-link" href="images/screenshot-splash-screen.png"><img src="images/screenshot-splash-screen.png" width="1296" height="839" loading="lazy" decoding="async" alt="OpenAppPacker Splash screen tab: a PNG image path, a hold time in seconds and an option to close the splash once the packed app shows its first window."></a>
+            <figcaption><strong>Splash Screen</strong> — show a PNG while the packed application starts, for a set time or until its first window.</figcaption>
+          </figure>
+          <figure class="shot wide">
+            <a class="shot-link" href="images/screenshot-build-log.png"><img src="images/screenshot-build-log.png" width="1296" height="839" loading="lazy" decoding="async" alt="OpenAppPacker Build log tab listing packed files, registry values and a completed build summary with zero warnings and zero errors."></a>
+            <figcaption><strong>Build Log</strong> — follow every packed entry, registry value and warning as the build runs.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section" aria-labelledby="how-title">
+      <div class="wrap">
+        <p class="kicker">How It Works</p>
+        <h2 id="how-title">From Project File to Packed Executable</h2>
+        <p class="section-lede">A packed executable is the C stub with a container appended to it. The project file describes everything that goes into that container.</p>
+        <ol class="steps">
+          <li class="step">
+            <h3>Add the Application and Its Files</h3>
+            <p>Choose the source executable, then add the DLLs, data files and folders it needs. Each entry is mounted at the virtual path the program expects — under the exe folder, the system drive, Program Files or the user profile.</p>
+          </li>
+          <li class="step">
+            <h3>Add Registry Values and Options</h3>
+            <p>Import keys from the registry or a .reg file, or enter values by hand. Pick the behavior the app needs: virtualized writes, compression, a debug log, icon, version information and splash screen. The project saves as plain-XML <code>.oaproj</code>.</p>
+          </li>
+          <li class="step">
+            <h3>Build One Executable</h3>
+            <p>The desktop app or <code>OpenAppPackerCLI.exe</code> writes the container with the packing library and appends it to the stub. The same project packed through either front end produces byte-identical output in the same build.</p>
+          </li>
+          <li class="step">
+            <h3>Run It — Nothing is Installed</h3>
+            <p>At launch the stub maps its own file, reads the container, rebuilds the virtual file system and registry in memory, and starts the payload inline. Virtual paths are answered from the store; everything else falls through to the real system.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="cli" class="section section-alt" aria-labelledby="cli-title">
+      <div class="wrap">
+        <p class="kicker">CLI Quick Start</p>
+        <h2 id="cli-title">One Command from Project to Executable</h2>
+        <p class="section-lede"><code>OpenAppPackerCLI.exe</code> takes a project file or the options directly. Run <code>OpenAppPackerCLI.exe --help</code> for the full option list and <code>info</code> to inspect a packed image. The examples below are for Command Prompt (<code>cmd.exe</code>).</p>
+        <div class="cli-grid">
+          <div>
+            <h3>Pack a Project File</h3>
+            <pre class="code"><code>OpenAppPackerCLI.exe pack MyApp.oaproj -o C:\out\app-packed.exe --compress
+OpenAppPackerCLI.exe info C:\out\app-packed.exe</code></pre>
+            <h3>Or Pass Everything on the Command Line</h3>
+            <pre class="code"><code>OpenAppPackerCLI.exe pack --input C:\build\app.exe ^
+    --file "C:\data\config.ini=C:\build\config.ini" ^
+    --reg "HKLM\Software\Acme#Greeting=REG_SZ:hello" ^
+    --virtualize-writes ^
+    --output C:\out\app-packed.exe</code></pre>
+            <p class="cli-footnote">The pack succeeds with exit code 0, a usage or tool error returns 1, and a failed pack returns 2 with a single <code>error:</code> line.</p>
+          </div>
+          <aside class="cli-notes" aria-labelledby="cli-switches-title">
+            <h3 id="cli-switches-title">Useful Switches</h3>
+            <ul>
+              <li><code>--file &lt;vpath&gt;=&lt;path&gt;</code> embed a data file</li>
+              <li><code>--dll &lt;path&gt;</code> add a DLL</li>
+              <li><code>--reg &lt;key&gt;[#name]=&lt;TYPE&gt;:&lt;data&gt;</code> add a registry value</li>
+              <li><code>--icon &lt;path.ico&gt;</code> replace the program icon</li>
+              <li><code>--splash &lt;image.png&gt;</code> show a splash image at startup</li>
+              <li><code>--version &lt;field&gt;=&lt;value&gt;</code> set version information</li>
+              <li><code>--compress[=dll,file,data,all,none]</code> compress embedded entries</li>
+              <li><code>--debug-log</code> write a bounded runtime log</li>
+              <li><code>--virtualize-writes</code> redirect writes into the virtual store</li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="section" aria-labelledby="download-title">
+      <div class="wrap">
+        <div class="download-panel">
+          <div>
+            <p class="kicker">Download</p>
+            <h2 id="download-title">Get OpenAppPacker</h2>
+            <p class="download-lede">The release zip contains the desktop app, the command-line tool, the packing library and both stubs, so packing works out of the box. Free for any use under the MIT License.</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="https://github.com/Asphaleia/OpenAppPacker/releases/latest" rel="noopener">Download Latest Release</a>
+              <a class="btn btn-ghost" href="https://github.com/Asphaleia/OpenAppPacker/blob/HEAD/README.md" rel="noopener">Build from Source</a>
+            </div>
+          </div>
+          <ul class="download-facts">
+            <li><strong>Requirements</strong>Windows 10 or 11, x64.</li>
+            <li><strong>In the zip</strong>OpenAppPacker.exe (GUI), OpenAppPackerCLI.exe, OpenAppPacker.Packing.dll, x64 and x86 stubs, README, license, third-party notices and OFL-Inter.txt.</li>
+            <li><strong>License</strong>MIT for the project; bundled third-party components keep their own licenses.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt" aria-labelledby="faq-title">
+      <div class="wrap narrow">
+        <p class="kicker">FAQ</p>
+        <h2 id="faq-title">Frequently Asked Questions</h2>
+        <div class="faq">
+          <details open>
+            <summary>What does OpenAppPacker do?</summary>
+            <p>It takes a Windows program and the DLLs, data files and registry values it needs and packs them into one executable. A small C stub in front of the package reads a container appended to the file and serves those files and registry keys from an in-memory virtual store, so the program runs as if it were installed. You can build the image with the desktop app (<code>OpenAppPacker.exe</code>) or the command-line tool (<code>OpenAppPackerCLI.exe</code>); both read the same <code>.oaproj</code> project file and call the same packing library.</p>
+          </details>
+          <details>
+            <summary>Does the packed app extract files to disk?</summary>
+            <p>No. Embedded entries, and anything the payload writes into the virtual store, stay in memory: the machine's real files and registry are not changed, and there is no sandbox directory. There is one opt-in exception — an inflated-entry cache that reuses decompressed entries between runs. It is off by default and writes only under a directory you choose, or <code>%LOCALAPPDATA%\OpenAppPacker\cache</code> if none is set.</p>
+          </details>
+          <details>
+            <summary>Is it free and open source?</summary>
+            <p>Yes. OpenAppPacker is released under the MIT License and the full source is on GitHub. Output produced by the packer — the packed executable and the container inside it — is your own work and carries no license condition from this project.</p>
+          </details>
+          <details>
+            <summary>What do I need to run it?</summary>
+            <p>The packer runs on Windows 10 or 11 (x64). The release zip includes the desktop app, the CLI, the packing library and both stubs (x64 and x86), so nothing else is needed to pack. Building from source additionally needs a Visual Studio C++ toolchain with CMake and PowerShell for the stub, and the .NET Framework 4.8 targeting pack plus the .NET SDK for the C# projects.</p>
+          </details>
+          <details>
+            <summary>How does it compare to a self-extractor?</summary>
+            <p>A self-extractor unpacks an archive into a directory and runs the program from there, so the files are written to disk and remain there. OpenAppPacker's stub maps its container straight from the executable into memory and answers file and registry requests from a virtual store. Nothing is extracted to disk, the real files and registry stay untouched, and the program needs no install directory. The result is still an ordinary PE executable with the container appended, so it starts like any other program.</p>
+          </details>
+          <details>
+            <summary>What are the limits?</summary>
+            <p>The packed app runs in user mode: an application that issues its own syscalls, or loads a kernel driver, sees the real machine. The kernel-visible process name stays the stub's, registry changes are a snapshot across child processes, and only <code>C:</code> is overlaid. These limits and the rest are listed plainly in the repository README.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a class="brand" href="#top">
+          <img src="images/icon.png" alt="OpenAppPacker icon" width="24" height="24">
+          <span>OpenAppPacker</span>
+        </a>
+        <p>A Windows application packer that keeps its files and registry in memory. Open source under the <a href="https://github.com/Asphaleia/OpenAppPacker/blob/HEAD/LICENSE" rel="noopener">MIT License</a>.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="https://github.com/Asphaleia/OpenAppPacker" rel="noopener">GitHub Repository</a></li>
+          <li><a href="https://github.com/Asphaleia/OpenAppPacker/releases/latest" rel="noopener">Releases</a></li>
+          <li><a href="https://github.com/Asphaleia/OpenAppPacker/issues" rel="noopener">Issues</a></li>
+          <li><a href="https://github.com/Asphaleia/OpenAppPacker/blob/HEAD/LICENSE" rel="noopener">License</a></li>
+          <li><a href="https://github.com/Asphaleia/OpenAppPacker/blob/HEAD/CONTRIBUTING.md" rel="noopener">Contributing</a></li>
+          <li><a href="https://github.com/Asphaleia/OpenAppPacker/blob/HEAD/THIRD-PARTY-NOTICES.md" rel="noopener">Third-Party Notices</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="wrap footer-base">
+      <p>© 2026 OpenAppPacker contributors · Static HTML and CSS, no trackers, no JavaScript.</p>
+    </div>
+  </footer>
+</body>
+</html>

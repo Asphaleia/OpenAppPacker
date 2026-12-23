@@ -1,0 +1,16 @@
+{
+  "name": "iconpack",
+  "version": "1.0.0",
+  "description": "",
+  "main": "render.js",
+  "keywords": [],
+  "author": "OpenAppPacker contributors",
+  "license": "MIT",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "lucide-static": "^1.85.0",
+    "pngjs": "^7.0.0"
+  }
+}

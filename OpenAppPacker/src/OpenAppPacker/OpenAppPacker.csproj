@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>OpenAppPacker</AssemblyName>
+    <RootNamespace>OpenAppPacker</RootNamespace>
+    <PlatformTarget>x86</PlatformTarget>
+    <Prefer32Bit>true</Prefer32Bit>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Product>OpenAppPacker</Product>
+    <AssemblyTitle>OpenAppPacker</AssemblyTitle>
+    <Company>OpenAppPacker</Company>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Copyright>Copyright © 2026 OpenAppPacker contributors</Copyright>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Pack time lives in the shared library: the GUI builds the container in
+       process instead of shelling out. The project sits three folders below the
+       repository root, hence three hops. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Packer\Packer.csproj" />
+    <Reference Include="System.Design" />
+  </ItemGroup>
+
+  <!-- Icon pack and typeface ship inside the assembly; the SDK does not auto-embed
+       .png or .ttf, so both globs have to be explicit. Logical names come out as
+       OpenAppPacker.Assets.icons.<leaf>.<size>.png, which IconPack matches by suffix,
+       and OpenAppPacker.Assets.fonts.<name>.ttf, which UiFont loads at startup. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\icons\**\*.png" />
+    <EmbeddedResource Include="Assets\brand\*.png" />
+    <EmbeddedResource Include="app.ico" />
+    <EmbeddedResource Include="Assets\fonts\**\*.ttf" />
+  </ItemGroup>
+
+</Project>

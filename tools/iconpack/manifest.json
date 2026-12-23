@@ -1,0 +1,1087 @@
+[
+ {
+  "leaf": "files",
+  "lucide": "files",
+  "size": 16,
+  "bytes": 439,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/files.16.png"
+ },
+ {
+  "leaf": "files",
+  "lucide": "files",
+  "size": 20,
+  "bytes": 418,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/files.20.png"
+ },
+ {
+  "leaf": "files",
+  "lucide": "files",
+  "size": 24,
+  "bytes": 465,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/files.24.png"
+ },
+ {
+  "leaf": "files",
+  "lucide": "files",
+  "size": 32,
+  "bytes": 688,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/files.32.png"
+ },
+ {
+  "leaf": "files",
+  "lucide": "files",
+  "size": 48,
+  "bytes": 885,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/files.48.png"
+ },
+ {
+  "leaf": "registry",
+  "lucide": "list-tree",
+  "size": 16,
+  "bytes": 316,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/registry.16.png"
+ },
+ {
+  "leaf": "registry",
+  "lucide": "list-tree",
+  "size": 20,
+  "bytes": 352,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/registry.20.png"
+ },
+ {
+  "leaf": "registry",
+  "lucide": "list-tree",
+  "size": 24,
+  "bytes": 268,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/registry.24.png"
+ },
+ {
+  "leaf": "registry",
+  "lucide": "list-tree",
+  "size": 32,
+  "bytes": 502,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/registry.32.png"
+ },
+ {
+  "leaf": "registry",
+  "lucide": "list-tree",
+  "size": 48,
+  "bytes": 500,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/registry.48.png"
+ },
+ {
+  "leaf": "options",
+  "lucide": "settings",
+  "size": 16,
+  "bytes": 445,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/options.16.png"
+ },
+ {
+  "leaf": "options",
+  "lucide": "settings",
+  "size": 20,
+  "bytes": 611,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/options.20.png"
+ },
+ {
+  "leaf": "options",
+  "lucide": "settings",
+  "size": 24,
+  "bytes": 807,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/options.24.png"
+ },
+ {
+  "leaf": "options",
+  "lucide": "settings",
+  "size": 32,
+  "bytes": 1062,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/options.32.png"
+ },
+ {
+  "leaf": "options",
+  "lucide": "settings",
+  "size": 48,
+  "bytes": 1566,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/options.48.png"
+ },
+ {
+  "leaf": "picture",
+  "lucide": "image",
+  "size": 16,
+  "bytes": 398,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/picture.16.png"
+ },
+ {
+  "leaf": "picture",
+  "lucide": "image",
+  "size": 20,
+  "bytes": 414,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/picture.20.png"
+ },
+ {
+  "leaf": "picture",
+  "lucide": "image",
+  "size": 24,
+  "bytes": 454,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/picture.24.png"
+ },
+ {
+  "leaf": "picture",
+  "lucide": "image",
+  "size": 32,
+  "bytes": 701,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/picture.32.png"
+ },
+ {
+  "leaf": "picture",
+  "lucide": "image",
+  "size": 48,
+  "bytes": 886,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/picture.48.png"
+ },
+ {
+  "leaf": "version",
+  "lucide": "tag",
+  "size": 16,
+  "bytes": 388,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/version.16.png"
+ },
+ {
+  "leaf": "version",
+  "lucide": "tag",
+  "size": 20,
+  "bytes": 444,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/version.20.png"
+ },
+ {
+  "leaf": "version",
+  "lucide": "tag",
+  "size": 24,
+  "bytes": 461,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/version.24.png"
+ },
+ {
+  "leaf": "version",
+  "lucide": "tag",
+  "size": 32,
+  "bytes": 584,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/version.32.png"
+ },
+ {
+  "leaf": "version",
+  "lucide": "tag",
+  "size": 48,
+  "bytes": 833,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/version.48.png"
+ },
+ {
+  "leaf": "splash",
+  "lucide": "monitor",
+  "size": 16,
+  "bytes": 291,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/splash.16.png"
+ },
+ {
+  "leaf": "splash",
+  "lucide": "monitor",
+  "size": 20,
+  "bytes": 342,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/splash.20.png"
+ },
+ {
+  "leaf": "splash",
+  "lucide": "monitor",
+  "size": 24,
+  "bytes": 328,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/splash.24.png"
+ },
+ {
+  "leaf": "splash",
+  "lucide": "monitor",
+  "size": 32,
+  "bytes": 481,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/splash.32.png"
+ },
+ {
+  "leaf": "splash",
+  "lucide": "monitor",
+  "size": 48,
+  "bytes": 641,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/splash.48.png"
+ },
+ {
+  "leaf": "log",
+  "lucide": "scroll-text",
+  "size": 16,
+  "bytes": 396,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/log.16.png"
+ },
+ {
+  "leaf": "log",
+  "lucide": "scroll-text",
+  "size": 20,
+  "bytes": 442,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/log.20.png"
+ },
+ {
+  "leaf": "log",
+  "lucide": "scroll-text",
+  "size": 24,
+  "bytes": 410,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/log.24.png"
+ },
+ {
+  "leaf": "log",
+  "lucide": "scroll-text",
+  "size": 32,
+  "bytes": 676,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/log.32.png"
+ },
+ {
+  "leaf": "log",
+  "lucide": "scroll-text",
+  "size": 48,
+  "bytes": 801,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/log.48.png"
+ },
+ {
+  "leaf": "new-project",
+  "lucide": "file-plus",
+  "size": 16,
+  "bytes": 362,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/new-project.16.png"
+ },
+ {
+  "leaf": "new-project",
+  "lucide": "file-plus",
+  "size": 20,
+  "bytes": 559,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/new-project.20.png"
+ },
+ {
+  "leaf": "new-project",
+  "lucide": "file-plus",
+  "size": 24,
+  "bytes": 461,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/new-project.24.png"
+ },
+ {
+  "leaf": "new-project",
+  "lucide": "file-plus",
+  "size": 32,
+  "bytes": 601,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/new-project.32.png"
+ },
+ {
+  "leaf": "new-project",
+  "lucide": "file-plus",
+  "size": 48,
+  "bytes": 828,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/new-project.48.png"
+ },
+ {
+  "leaf": "open-project",
+  "lucide": "folder-open",
+  "size": 16,
+  "bytes": 363,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/open-project.16.png"
+ },
+ {
+  "leaf": "open-project",
+  "lucide": "folder-open",
+  "size": 20,
+  "bytes": 457,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/open-project.20.png"
+ },
+ {
+  "leaf": "open-project",
+  "lucide": "folder-open",
+  "size": 24,
+  "bytes": 492,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/open-project.24.png"
+ },
+ {
+  "leaf": "open-project",
+  "lucide": "folder-open",
+  "size": 32,
+  "bytes": 683,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/open-project.32.png"
+ },
+ {
+  "leaf": "open-project",
+  "lucide": "folder-open",
+  "size": 48,
+  "bytes": 975,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/open-project.48.png"
+ },
+ {
+  "leaf": "save-project",
+  "lucide": "save",
+  "size": 16,
+  "bytes": 379,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save-project.16.png"
+ },
+ {
+  "leaf": "save-project",
+  "lucide": "save",
+  "size": 20,
+  "bytes": 357,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save-project.20.png"
+ },
+ {
+  "leaf": "save-project",
+  "lucide": "save",
+  "size": 24,
+  "bytes": 430,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save-project.24.png"
+ },
+ {
+  "leaf": "save-project",
+  "lucide": "save",
+  "size": 32,
+  "bytes": 624,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save-project.32.png"
+ },
+ {
+  "leaf": "save-project",
+  "lucide": "save",
+  "size": 48,
+  "bytes": 799,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save-project.48.png"
+ },
+ {
+  "leaf": "build",
+  "lucide": "package",
+  "size": 16,
+  "bytes": 531,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/build.16.png"
+ },
+ {
+  "leaf": "build",
+  "lucide": "package",
+  "size": 20,
+  "bytes": 602,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/build.20.png"
+ },
+ {
+  "leaf": "build",
+  "lucide": "package",
+  "size": 24,
+  "bytes": 726,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/build.24.png"
+ },
+ {
+  "leaf": "build",
+  "lucide": "package",
+  "size": 32,
+  "bytes": 961,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/build.32.png"
+ },
+ {
+  "leaf": "build",
+  "lucide": "package",
+  "size": 48,
+  "bytes": 1251,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/build.48.png"
+ },
+ {
+  "leaf": "add-files",
+  "lucide": "file-plus-2",
+  "size": 16,
+  "bytes": 398,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-files.16.png"
+ },
+ {
+  "leaf": "add-files",
+  "lucide": "file-plus-2",
+  "size": 20,
+  "bytes": 505,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-files.20.png"
+ },
+ {
+  "leaf": "add-files",
+  "lucide": "file-plus-2",
+  "size": 24,
+  "bytes": 458,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-files.24.png"
+ },
+ {
+  "leaf": "add-files",
+  "lucide": "file-plus-2",
+  "size": 32,
+  "bytes": 565,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-files.32.png"
+ },
+ {
+  "leaf": "add-files",
+  "lucide": "file-plus-2",
+  "size": 48,
+  "bytes": 810,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-files.48.png"
+ },
+ {
+  "leaf": "add-directory",
+  "lucide": "folder-plus",
+  "size": 16,
+  "bytes": 368,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-directory.16.png"
+ },
+ {
+  "leaf": "add-directory",
+  "lucide": "folder-plus",
+  "size": 20,
+  "bytes": 432,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-directory.20.png"
+ },
+ {
+  "leaf": "add-directory",
+  "lucide": "folder-plus",
+  "size": 24,
+  "bytes": 413,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-directory.24.png"
+ },
+ {
+  "leaf": "add-directory",
+  "lucide": "folder-plus",
+  "size": 32,
+  "bytes": 589,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-directory.32.png"
+ },
+ {
+  "leaf": "add-directory",
+  "lucide": "folder-plus",
+  "size": 48,
+  "bytes": 806,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/add-directory.48.png"
+ },
+ {
+  "leaf": "import-directory",
+  "lucide": "import",
+  "size": 16,
+  "bytes": 398,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/import-directory.16.png"
+ },
+ {
+  "leaf": "import-directory",
+  "lucide": "import",
+  "size": 20,
+  "bytes": 450,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/import-directory.20.png"
+ },
+ {
+  "leaf": "import-directory",
+  "lucide": "import",
+  "size": 24,
+  "bytes": 441,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/import-directory.24.png"
+ },
+ {
+  "leaf": "import-directory",
+  "lucide": "import",
+  "size": 32,
+  "bytes": 582,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/import-directory.32.png"
+ },
+ {
+  "leaf": "import-directory",
+  "lucide": "import",
+  "size": 48,
+  "bytes": 824,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/import-directory.48.png"
+ },
+ {
+  "leaf": "delete",
+  "lucide": "trash-2",
+  "size": 16,
+  "bytes": 374,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/delete.16.png"
+ },
+ {
+  "leaf": "delete",
+  "lucide": "trash-2",
+  "size": 20,
+  "bytes": 547,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/delete.20.png"
+ },
+ {
+  "leaf": "delete",
+  "lucide": "trash-2",
+  "size": 24,
+  "bytes": 409,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/delete.24.png"
+ },
+ {
+  "leaf": "delete",
+  "lucide": "trash-2",
+  "size": 32,
+  "bytes": 607,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/delete.32.png"
+ },
+ {
+  "leaf": "delete",
+  "lucide": "trash-2",
+  "size": 48,
+  "bytes": 812,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/delete.48.png"
+ },
+ {
+  "leaf": "help",
+  "lucide": "circle-help",
+  "size": 16,
+  "bytes": 509,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/help.16.png"
+ },
+ {
+  "leaf": "help",
+  "lucide": "circle-help",
+  "size": 20,
+  "bytes": 611,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/help.20.png"
+ },
+ {
+  "leaf": "help",
+  "lucide": "circle-help",
+  "size": 24,
+  "bytes": 787,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/help.24.png"
+ },
+ {
+  "leaf": "help",
+  "lucide": "circle-help",
+  "size": 32,
+  "bytes": 1031,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/help.32.png"
+ },
+ {
+  "leaf": "help",
+  "lucide": "circle-help",
+  "size": 48,
+  "bytes": 1532,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/help.48.png"
+ },
+ {
+  "leaf": "key",
+  "lucide": "key-round",
+  "size": 16,
+  "bytes": 479,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/key.16.png"
+ },
+ {
+  "leaf": "key",
+  "lucide": "key-round",
+  "size": 20,
+  "bytes": 540,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/key.20.png"
+ },
+ {
+  "leaf": "key",
+  "lucide": "key-round",
+  "size": 24,
+  "bytes": 634,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/key.24.png"
+ },
+ {
+  "leaf": "key",
+  "lucide": "key-round",
+  "size": 32,
+  "bytes": 851,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/key.32.png"
+ },
+ {
+  "leaf": "key",
+  "lucide": "key-round",
+  "size": 48,
+  "bytes": 1229,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/key.48.png"
+ },
+ {
+  "leaf": "reg-value",
+  "lucide": "braces",
+  "size": 16,
+  "bytes": 350,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/reg-value.16.png"
+ },
+ {
+  "leaf": "reg-value",
+  "lucide": "braces",
+  "size": 20,
+  "bytes": 436,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/reg-value.20.png"
+ },
+ {
+  "leaf": "reg-value",
+  "lucide": "braces",
+  "size": 24,
+  "bytes": 417,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/reg-value.24.png"
+ },
+ {
+  "leaf": "reg-value",
+  "lucide": "braces",
+  "size": 32,
+  "bytes": 555,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/reg-value.32.png"
+ },
+ {
+  "leaf": "reg-value",
+  "lucide": "braces",
+  "size": 48,
+  "bytes": 848,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/reg-value.48.png"
+ },
+ {
+  "leaf": "folder",
+  "lucide": "folder",
+  "size": 16,
+  "bytes": 257,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder.16.png"
+ },
+ {
+  "leaf": "folder",
+  "lucide": "folder",
+  "size": 20,
+  "bytes": 372,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder.20.png"
+ },
+ {
+  "leaf": "folder",
+  "lucide": "folder",
+  "size": 24,
+  "bytes": 366,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder.24.png"
+ },
+ {
+  "leaf": "folder",
+  "lucide": "folder",
+  "size": 32,
+  "bytes": 477,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder.32.png"
+ },
+ {
+  "leaf": "folder",
+  "lucide": "folder",
+  "size": 48,
+  "bytes": 709,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder.48.png"
+ },
+ {
+  "leaf": "folder-open",
+  "lucide": "folder-open",
+  "size": 16,
+  "bytes": 363,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder-open.16.png"
+ },
+ {
+  "leaf": "folder-open",
+  "lucide": "folder-open",
+  "size": 20,
+  "bytes": 457,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder-open.20.png"
+ },
+ {
+  "leaf": "folder-open",
+  "lucide": "folder-open",
+  "size": 24,
+  "bytes": 492,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder-open.24.png"
+ },
+ {
+  "leaf": "folder-open",
+  "lucide": "folder-open",
+  "size": 32,
+  "bytes": 683,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder-open.32.png"
+ },
+ {
+  "leaf": "folder-open",
+  "lucide": "folder-open",
+  "size": 48,
+  "bytes": 975,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/folder-open.48.png"
+ },
+ {
+  "leaf": "package",
+  "lucide": "package",
+  "size": 16,
+  "bytes": 531,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/package.16.png"
+ },
+ {
+  "leaf": "package",
+  "lucide": "package",
+  "size": 20,
+  "bytes": 602,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/package.20.png"
+ },
+ {
+  "leaf": "package",
+  "lucide": "package",
+  "size": 24,
+  "bytes": 726,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/package.24.png"
+ },
+ {
+  "leaf": "package",
+  "lucide": "package",
+  "size": 32,
+  "bytes": 961,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/package.32.png"
+ },
+ {
+  "leaf": "package",
+  "lucide": "package",
+  "size": 48,
+  "bytes": 1251,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/package.48.png"
+ },
+ {
+  "leaf": "drive",
+  "lucide": "hard-drive",
+  "size": 16,
+  "bytes": 388,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/drive.16.png"
+ },
+ {
+  "leaf": "drive",
+  "lucide": "hard-drive",
+  "size": 20,
+  "bytes": 450,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/drive.20.png"
+ },
+ {
+  "leaf": "drive",
+  "lucide": "hard-drive",
+  "size": 24,
+  "bytes": 418,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/drive.24.png"
+ },
+ {
+  "leaf": "drive",
+  "lucide": "hard-drive",
+  "size": 32,
+  "bytes": 613,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/drive.32.png"
+ },
+ {
+  "leaf": "drive",
+  "lucide": "hard-drive",
+  "size": 48,
+  "bytes": 773,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/drive.48.png"
+ },
+ {
+  "leaf": "file",
+  "lucide": "file",
+  "size": 16,
+  "bytes": 300,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/file.16.png"
+ },
+ {
+  "leaf": "file",
+  "lucide": "file",
+  "size": 20,
+  "bytes": 498,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/file.20.png"
+ },
+ {
+  "leaf": "file",
+  "lucide": "file",
+  "size": 24,
+  "bytes": 416,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/file.24.png"
+ },
+ {
+  "leaf": "file",
+  "lucide": "file",
+  "size": 32,
+  "bytes": 459,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/file.32.png"
+ },
+ {
+  "leaf": "file",
+  "lucide": "file",
+  "size": 48,
+  "bytes": 735,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/file.48.png"
+ },
+ {
+  "leaf": "clear",
+  "lucide": "eraser",
+  "size": 16,
+  "bytes": 359,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/clear.16.png"
+ },
+ {
+  "leaf": "clear",
+  "lucide": "eraser",
+  "size": 20,
+  "bytes": 433,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/clear.20.png"
+ },
+ {
+  "leaf": "clear",
+  "lucide": "eraser",
+  "size": 24,
+  "bytes": 459,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/clear.24.png"
+ },
+ {
+  "leaf": "clear",
+  "lucide": "eraser",
+  "size": 32,
+  "bytes": 608,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/clear.32.png"
+ },
+ {
+  "leaf": "clear",
+  "lucide": "eraser",
+  "size": 48,
+  "bytes": 780,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/clear.48.png"
+ },
+ {
+  "leaf": "copy",
+  "lucide": "copy",
+  "size": 16,
+  "bytes": 362,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/copy.16.png"
+ },
+ {
+  "leaf": "copy",
+  "lucide": "copy",
+  "size": 20,
+  "bytes": 394,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/copy.20.png"
+ },
+ {
+  "leaf": "copy",
+  "lucide": "copy",
+  "size": 24,
+  "bytes": 381,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/copy.24.png"
+ },
+ {
+  "leaf": "copy",
+  "lucide": "copy",
+  "size": 32,
+  "bytes": 460,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/copy.32.png"
+ },
+ {
+  "leaf": "copy",
+  "lucide": "copy",
+  "size": 48,
+  "bytes": 773,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/copy.48.png"
+ },
+ {
+  "leaf": "warning",
+  "lucide": "triangle-alert",
+  "size": 16,
+  "bytes": 434,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/warning.16.png"
+ },
+ {
+  "leaf": "warning",
+  "lucide": "triangle-alert",
+  "size": 20,
+  "bytes": 483,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/warning.20.png"
+ },
+ {
+  "leaf": "warning",
+  "lucide": "triangle-alert",
+  "size": 24,
+  "bytes": 580,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/warning.24.png"
+ },
+ {
+  "leaf": "warning",
+  "lucide": "triangle-alert",
+  "size": 32,
+  "bytes": 775,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/warning.32.png"
+ },
+ {
+  "leaf": "warning",
+  "lucide": "triangle-alert",
+  "size": 48,
+  "bytes": 1108,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/warning.48.png"
+ },
+ {
+  "leaf": "error",
+  "lucide": "circle-x",
+  "size": 16,
+  "bytes": 466,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/error.16.png"
+ },
+ {
+  "leaf": "error",
+  "lucide": "circle-x",
+  "size": 20,
+  "bytes": 577,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/error.20.png"
+ },
+ {
+  "leaf": "error",
+  "lucide": "circle-x",
+  "size": 24,
+  "bytes": 773,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/error.24.png"
+ },
+ {
+  "leaf": "error",
+  "lucide": "circle-x",
+  "size": 32,
+  "bytes": 902,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/error.32.png"
+ },
+ {
+  "leaf": "error",
+  "lucide": "circle-x",
+  "size": 48,
+  "bytes": 1325,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/error.48.png"
+ },
+ {
+  "leaf": "save",
+  "lucide": "save",
+  "size": 16,
+  "bytes": 379,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save.16.png"
+ },
+ {
+  "leaf": "save",
+  "lucide": "save",
+  "size": 20,
+  "bytes": 357,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save.20.png"
+ },
+ {
+  "leaf": "save",
+  "lucide": "save",
+  "size": 24,
+  "bytes": 430,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save.24.png"
+ },
+ {
+  "leaf": "save",
+  "lucide": "save",
+  "size": 32,
+  "bytes": 624,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save.32.png"
+ },
+ {
+  "leaf": "save",
+  "lucide": "save",
+  "size": 48,
+  "bytes": 799,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/save.48.png"
+ },
+ {
+  "leaf": "plus",
+  "lucide": "plus",
+  "size": 16,
+  "bytes": 178,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/plus.16.png"
+ },
+ {
+  "leaf": "plus",
+  "lucide": "plus",
+  "size": 20,
+  "bytes": 216,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/plus.20.png"
+ },
+ {
+  "leaf": "plus",
+  "lucide": "plus",
+  "size": 24,
+  "bytes": 175,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/plus.24.png"
+ },
+ {
+  "leaf": "plus",
+  "lucide": "plus",
+  "size": 32,
+  "bytes": 244,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/plus.32.png"
+ },
+ {
+  "leaf": "plus",
+  "lucide": "plus",
+  "size": 48,
+  "bytes": 327,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/plus.48.png"
+ },
+ {
+  "leaf": "minus",
+  "lucide": "minus",
+  "size": 16,
+  "bytes": 115,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/minus.16.png"
+ },
+ {
+  "leaf": "minus",
+  "lucide": "minus",
+  "size": 20,
+  "bytes": 144,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/minus.20.png"
+ },
+ {
+  "leaf": "minus",
+  "lucide": "minus",
+  "size": 24,
+  "bytes": 143,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/minus.24.png"
+ },
+ {
+  "leaf": "minus",
+  "lucide": "minus",
+  "size": 32,
+  "bytes": 164,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/minus.32.png"
+ },
+ {
+  "leaf": "minus",
+  "lucide": "minus",
+  "size": 48,
+  "bytes": 229,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/minus.48.png"
+ },
+ {
+  "leaf": "info",
+  "lucide": "info",
+  "size": 16,
+  "bytes": 414,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/info.16.png"
+ },
+ {
+  "leaf": "info",
+  "lucide": "info",
+  "size": 20,
+  "bytes": 531,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/info.20.png"
+ },
+ {
+  "leaf": "info",
+  "lucide": "info",
+  "size": 24,
+  "bytes": 700,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/info.24.png"
+ },
+ {
+  "leaf": "info",
+  "lucide": "info",
+  "size": 32,
+  "bytes": 929,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/info.32.png"
+ },
+ {
+  "leaf": "info",
+  "lucide": "info",
+  "size": 48,
+  "bytes": 1331,
+  "dest": "OpenAppPacker/src/OpenAppPacker/Assets/icons/info.48.png"
+ }
+]

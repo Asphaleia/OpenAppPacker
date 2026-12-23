@@ -1,0 +1,34 @@
+# build output
+Stub/build*/
+Stub/build32/
+**/bin/
+**/obj/
+[Dd]ebug/
+[Rr]elease/
+!tools/release/
+.vs/
+.vscode/
+*.user
+dist/
+
+# local scratch: analysis output, reference material and reports are never tracked
+.analysis/
+References/
+
+# gate working files and reports
+tools/gate/work/
+tools/gate/reports/
+
+# icon pack dependencies: restore with `npm install` in tools/iconpack
+tools/iconpack/node_modules/
+
+# misc
+*.log
+*.tmp
+*.pdb
+*.ilk
+.cmdt/
+
+# test working directories: generated output, not source
+OpenAppPackerCLI/tests/work/
+Packer/Container/tests/work/

@@ -1,0 +1,593 @@
+/*
+ * PayloadImageTests.cs -- the packed-input detector, against synthesized images.
+ *
+ * Run by run-tests.sh. The images are built here rather than committed: a PE
+ * with a UPX0 section is nine lines of header writing, and a fixture on disk
+ * would be a binary nobody can review.
+ *
+ * The regressions the review found are pinned here: a small entry-point stub
+ * must be accepted (a), a genuinely packed body refused (b), a lying
+ * SizeOfRawData cannot hide the body (c), a section name stops at the first NUL
+ * (d), and a section table past the old 64 KiB header window is inspected or
+ * reported, never accepted clean (e).
+ *
+ * Every check prints PASS/FAIL and the harness exits non-zero if any failed.
+ */
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using OpenAppPacker.Packing.Resources;
+
+internal static class PayloadImageTests
+{
+    private static int _failures;
+
+    private static int Main(string[] args)
+    {
+        if (args.Length < 3)
+        {
+            Console.Error.WriteLine("usage: PayloadImageTests <normal.exe> <managed.exe> <work-dir> [--emit-only]");
+            return 2;
+        }
+
+        string normal = args[0];
+        string managed = args[1];
+        string work = Path.GetFullPath(args[2]);
+        bool emitOnly = args.Length > 3 && args[3] == "--emit-only";
+
+        Directory.CreateDirectory(work);
+
+        var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+
+        // a. UPX0 with no raw data at all, the shape a real UPX image has.
+        files["upx0.exe"] = Pe(new[]
+        {
+            Code(512),
+            Named("UPX0", new byte[0], 0x10000, 0xE0000080)
+        }, 0);
+
+        // b. one image per signature, body data random but irrelevant: the name decides.
+        files["vmp0.exe"] = NamedPe(".vmp0", Random(64 * 1024), 0);
+        files["themida.exe"] = NamedPe(".themida", Random(64 * 1024), 0);
+        files["mpress1.exe"] = NamedPe(".mpress1", Random(64 * 1024), 0);
+        files["aspack.exe"] = NamedPe(".aspack", Random(64 * 1024), 0);
+        files["enigma1.exe"] = NamedPe(".enigma1", Random(64 * 1024), 0);
+        files["petite.exe"] = NamedPe(".petite", Random(64 * 1024), 0);
+        files["pklst.exe"] = NamedPe(".pklst", Random(64 * 1024), 0);
+        files["yoda.exe"] = NamedPe(".yP", Random(64 * 1024), 0);
+        files["neolite.exe"] = NamedPe(".neolit", Random(64 * 1024), 0);
+
+        // Case-insensitive names and space padding are matched exactly after trim.
+        files["lowercase.exe"] = NamedPe("upx0", new byte[0], 0);
+        files["padded.exe"] = NamedPe("UPX1    ", Random(64 * 1024), 0);
+
+        // e. no signature: a writable+executable high-entropy section that is the
+        // bulk of the image. The entry point stays in .text, so this exercises the
+        // size-fraction clause rather than the entry-point clause.
+        files["entropy.exe"] = NamedPe(".packed", Random(96 * 1024), 0);
+
+        // The same body with the entry point inside it: dominance alone must
+        // still refuse it, whatever the entry-point floor says.
+        files["entropy_dominant.exe"] = NamedPe(".packed", Random(96 * 1024), 1);
+
+        // The entry-point clause is size-gated. 16 KiB at the entry point of a
+        // 4 MiB image is 0.4% of it: a self-patching stub or a JIT carrier, not
+        // a crypter, and it must be accepted.
+        files["ep_stub_small.exe"] = Pe(new[]
+        {
+            Code(4 * 1024 * 1024),
+            Named(".stub", Random(16 * 1024), 16 * 1024, 0xE0000020)
+        }, 1);
+
+        // A 320 KiB entry-point body is 7.4% of the same image, under the tenth
+        // bar but over the 256 KiB floor: still refused.
+        files["ep_stub_large.exe"] = Pe(new[]
+        {
+            Code(4 * 1024 * 1024),
+            Named(".packed", Random(320 * 1024), 320 * 1024, 0xE0000020)
+        }, 1);
+
+        // The entry-point clause alone at the old size: 24 KiB encrypted stub in
+        // a 536 KiB image. This was the review's false positive and is a guard
+        // now, not a refusal.
+        files["entropy_entry.exe"] = Pe(new[]
+        {
+            Code(512 * 1024),
+            Named(".stub", Random(24 * 1024), 24 * 1024, 0xE0000020)
+        }, 1);
+
+        // c. a section that lies about its raw extent must not inflate the
+        // denominator until the real packed body falls below the tenth bar.
+        files["bogus_size.exe"] = Pe(new[]
+        {
+            Code(512),
+            Named(".packed", Random(96 * 1024), 96 * 1024, 0xE0000020),
+            new Section
+            {
+                Name = ".bogus",
+                Data = new byte[0],
+                VirtualSize = 0x1000,
+                Characteristics = 0xC0000040,
+                DeclaredRawSize = 0xFFFFFFFF
+            }
+        }, 0);
+
+        // d. the name is NUL-padded, so the name ends at the first NUL; the
+        // eight-byte field only holds "UPX0\0gar" of this string.
+        files["name_garbage.exe"] = NamedPe("UPX0\0garbage", new byte[0], 0);
+
+        // f. a legal PE whose section table sits past the old 64 KiB header
+        // window: once from a large SizeOfOptionalHeader, once from a large
+        // e_lfanew. Both must be inspected (or reported), never accepted clean.
+        files["large_optional.exe"] = Pe(new[]
+        {
+            new Section { Name = ".text", Data = Repetition(512), VirtualSize = 512, Characteristics = 0x60000020 },
+            Named(".packed", Random(96 * 1024), 96 * 1024, 0xE0000020)
+        }, 0, 0x80, 0xFFF0);
+
+        files["large_lfanew.exe"] = Pe(new[]
+        {
+            new Section { Name = ".text", Data = Repetition(512), VirtualSize = 512, Characteristics = 0x60000020 },
+            Named(".packed", Random(96 * 1024), 96 * 1024, 0xE0000020)
+        }, 0, 0x10000, 240);
+
+        // ... and the residual case: a legal 96-section image whose table ends
+        // past even the 1 MiB limit. Detection cannot run, so the result must
+        // say so rather than report the image clean.
+        var many = new List<Section>();
+
+        many.Add(Code(512));
+
+        for (int i = 1; i < 96; i++)
+            many.Add(Named(".s" + i, new byte[0], 0x1000, 0x40000040));
+
+        files["uninspectable.exe"] = Pe(many.ToArray(), 0, 1047000, 240);
+
+        // Guards against over-eager entropy: a MinGW-like small RWX data section
+        // in a large image (ffmpeg's .rodata is exactly this), an RX high-entropy
+        // section (normal code is not writable), and a W+X low-entropy section.
+        files["benign_rwx.exe"] = Pe(new[]
+        {
+            Code(200 * 1024),
+            Named(".rodata", Random(16 * 1024), 16 * 1024, 0xE0000020)
+        }, 0);
+
+        files["rx_random.exe"] = Pe(new[]
+        {
+            Named(".text", Random(96 * 1024), 96 * 1024, 0x60000020),
+            Named(".data", new byte[0], 0x1000, 0xC0000040)
+        }, 0);
+
+        files["low_entropy_rwx.exe"] = Pe(new[]
+        {
+            Code(4096),
+            Named(".data", Pattern(96 * 1024), 96 * 1024, 0xE0000020)
+        }, 0);
+
+        foreach (KeyValuePair<string, byte[]> file in files)
+            File.WriteAllBytes(Path.Combine(work, file.Key), file.Value);
+
+        Console.WriteLine("fixtures: " + files.Count + " images in " + work);
+
+        if (emitOnly)
+            return 0;
+
+        // ---- a. UPX by name, refusal names packer and section -----------------
+        CheckRefused("a  UPX0 refused by name", Path.Combine(work, "upx0.exe"), "UPX", "UPX0", "UPX");
+
+        // ---- b. the named protectors ----------------------------------------
+        CheckRefused("b  .vmp0 refused as VMProtect", Path.Combine(work, "vmp0.exe"), "VMProtect", ".vmp0", "VMProtect");
+        CheckRefused("b  .themida refused as Themida", Path.Combine(work, "themida.exe"), "Themida", ".themida", "Themida");
+        CheckRefused("b  .mpress1 refused as MPRESS", Path.Combine(work, "mpress1.exe"), "MPRESS", ".mpress1", "MPRESS");
+        CheckRefused("b  .aspack refused as ASPack", Path.Combine(work, "aspack.exe"), "ASPack", ".aspack", "ASPack");
+        CheckRefused("b  .enigma1 refused as Enigma", Path.Combine(work, "enigma1.exe"), "Enigma Protector", ".enigma1", "Enigma");
+        CheckRefused("b  .petite refused as Petite", Path.Combine(work, "petite.exe"), "Petite", ".petite", "Petite");
+        CheckRefused("b  .pklst refused as PELock", Path.Combine(work, "pklst.exe"), "PELock", ".pklst", "PELock");
+        CheckRefused("b  .yP refused as Y0da", Path.Combine(work, "yoda.exe"), "Y0da Crypter", ".yP", "Y0da");
+        CheckRefused("b  .neolit refused as NeoLite", Path.Combine(work, "neolite.exe"), "NeoLite", ".neolit", "NeoLite");
+        CheckRefused("b  lowercase upx0 refused", Path.Combine(work, "lowercase.exe"), "UPX", "upx0", "UPX");
+        CheckRefused("b  space-padded UPX1 refused", Path.Combine(work, "padded.exe"), "UPX", "UPX1", "UPX");
+
+        // ---- c. the normal compiled fixture ---------------------------------
+        CheckAccepted("c  normal compiled payload accepted", normal, false);
+
+        // ---- d. a .NET anycpu assembly --------------------------------------
+        CheckAccepted("d  .NET anycpu assembly accepted", managed, true);
+
+        // ---- d. a signature is read up to the first NUL --------------------
+        CheckRefused("d  UPX0 with trailing garbage refused as UPX", Path.Combine(work, "name_garbage.exe"), "UPX", "UPX0", "UPX");
+
+        // ---- e. unknown packer: entropy with no signature -------------------
+        CheckEntropy("e  high-entropy RWX section refused", Path.Combine(work, "entropy.exe"), ".packed");
+        CheckEntropy("e  dominant entry-point body refused", Path.Combine(work, "entropy_dominant.exe"), ".packed");
+        CheckEntropy("e  large entry-point body refused", Path.Combine(work, "ep_stub_large.exe"), ".packed");
+
+        // ---- c. a bogus raw size cannot hide the packed body ----------------
+        CheckEntropy("c  bogus SizeOfRawData cannot hide the body", Path.Combine(work, "bogus_size.exe"), ".packed");
+
+        // ---- a. a small entry-point stub is not a crypter ------------------
+        CheckAccepted("a  16 KiB entry stub in a 4 MiB image accepted", Path.Combine(work, "ep_stub_small.exe"), false);
+
+        // ---- f. large headers are inspected or reported, never skipped -----
+        CheckLargeHeader("f  large optional header inspected or reported", Path.Combine(work, "large_optional.exe"));
+        CheckLargeHeader("f  large e_lfanew inspected or reported", Path.Combine(work, "large_lfanew.exe"));
+        CheckNotInspected("f  table past the header limit reported, not skipped", Path.Combine(work, "uninspectable.exe"));
+
+        // ---- guards: the entropy rule must not fire on ordinary images ------
+        CheckAccepted("g1 small RWX data section accepted", Path.Combine(work, "benign_rwx.exe"), false);
+        CheckAccepted("g2 RX high-entropy section accepted", Path.Combine(work, "rx_random.exe"), false);
+        CheckAccepted("g3 W+X low-entropy section accepted", Path.Combine(work, "low_entropy_rwx.exe"), false);
+        CheckAccepted("g4 24 KiB entry stub in a 536 KiB image accepted", Path.Combine(work, "entropy_entry.exe"), false);
+
+        // ---- f. the explicit override ---------------------------------------
+        CheckOverride("f  UPX0 accepted with the override",
+                      Path.Combine(work, "upx0.exe"), "UPX", "UPX0");
+        CheckOverride("f  entropy signal accepted with the override",
+                      Path.Combine(work, "entropy.exe"), null, ".packed");
+
+        // ---- refusal shape ---------------------------------------------------
+        CheckWording(Path.Combine(work, "upx0.exe"));
+
+        Console.WriteLine();
+        Console.WriteLine(_failures == 0
+                              ? "ALL PAYLOAD IMAGE TESTS PASSED"
+                              : _failures + " PAYLOAD IMAGE CHECK(S) FAILED");
+        return _failures == 0 ? 0 : 1;
+    }
+
+    // ---- checks ----------------------------------------------------------
+
+    private static void CheckRefused(string name, string path, string packer, string section, string wordInMessage)
+    {
+        PayloadInfo info;
+        string problem = PayloadImage.ReadProblem(path, out info);
+
+        bool ok = problem != null &&
+                  info != null && info.Packed != null &&
+                  !info.Packed.IsEntropySignal &&
+                  string.Equals(info.Packed.Packer, packer, StringComparison.Ordinal) &&
+                  string.Equals(info.Packed.SectionName, section, StringComparison.Ordinal) &&
+                  problem.IndexOf(wordInMessage, StringComparison.Ordinal) >= 0 &&
+                  problem.IndexOf(section, StringComparison.Ordinal) >= 0 &&
+                  problem.IndexOf("--allow-packed-input", StringComparison.Ordinal) >= 0;
+
+        Report(name, ok, problem ?? "(accepted)");
+    }
+
+    private static void CheckEntropy(string name, string path, string section)
+    {
+        PayloadInfo info;
+        string problem = PayloadImage.ReadProblem(path, out info);
+
+        bool ok = problem != null &&
+                  info != null && info.Packed != null &&
+                  info.Packed.IsEntropySignal &&
+                  string.Equals(info.Packed.SectionName, section, StringComparison.Ordinal) &&
+                  info.Packed.Entropy > 7.2 &&
+                  problem.IndexOf("writable, executable section \"" + section + "\"", StringComparison.Ordinal) >= 0 &&
+                  problem.IndexOf("bits/byte", StringComparison.Ordinal) >= 0 &&
+                  problem.IndexOf("--allow-packed-input", StringComparison.Ordinal) >= 0;
+
+        Report(name, ok, problem ?? "(accepted)");
+    }
+
+    private static void CheckAccepted(string name, string path, bool mustBeManaged)
+    {
+        PayloadInfo info;
+        string problem = PayloadImage.ReadProblem(path, out info);
+
+        bool ok = problem == null &&
+                  info != null && info.Packed == null &&
+                  (!mustBeManaged || info.IsManaged);
+
+        string detail = problem ?? "(accepted, managed=" + (info != null && info.IsManaged) + ")";
+        Report(name, ok, detail);
+    }
+
+    /// <summary>
+    /// Issue 4: a PE whose section table sits past the old 64 KiB window must
+    /// either be refused because detection ran, or accepted with an explicit
+    /// not-inspected note. Accepted with neither is the silent skip.
+    /// </summary>
+    private static void CheckLargeHeader(string name, string path)
+    {
+        PayloadInfo info;
+        string problem = PayloadImage.ReadProblem(path, out info);
+
+        bool refused = problem != null && info != null && info.Packed != null &&
+                       info.Packed.IsEntropySignal &&
+                       string.Equals(info.Packed.SectionName, ".packed", StringComparison.Ordinal);
+        bool reported = problem == null && info != null && info.InspectionNote != null;
+
+        string detail = refused
+                            ? "(refused: " + info.Packed.Signal + ")"
+                            : problem ?? (reported
+                                              ? "(reported: " + info.InspectionNote + ")"
+                                              : "(accepted as clean, no note)");
+
+        Report(name, refused || reported, detail);
+    }
+
+    /// <summary>
+    /// The residual case of issue 4: detection genuinely cannot reach the
+    /// table. The image is accepted, but only with a note that names the skip.
+    /// </summary>
+    private static void CheckNotInspected(string name, string path)
+    {
+        PayloadInfo info;
+        string problem = PayloadImage.ReadProblem(path, out info);
+
+        string note = info != null ? info.InspectionNote : null;
+
+        bool ok = problem == null && info != null && info.Packed == null &&
+                  note != null &&
+                  note.IndexOf("packed-input detection did not run", StringComparison.Ordinal) >= 0 &&
+                  note.IndexOf("not scanned", StringComparison.Ordinal) >= 0;
+
+        Report(name, ok, problem ?? (note ?? "(accepted as clean, no note)"));
+    }
+
+    private static void CheckOverride(string name, string path, string packer, string section)
+    {
+        PayloadInfo info;
+        string problem = PayloadImage.ReadProblem(path, true, out info);
+
+        bool ok = problem == null &&
+                  info != null && info.Packed != null &&
+                  string.Equals(info.Packed.Packer, packer, StringComparison.Ordinal) &&
+                  string.Equals(info.Packed.SectionName, section, StringComparison.Ordinal) &&
+                  info.Packed.OverrideNotice.IndexOf("detected packed input:", StringComparison.Ordinal) >= 0 &&
+                  info.Packed.OverrideNotice.IndexOf("packing anyway", StringComparison.Ordinal) >= 0;
+
+        Report(name, ok, problem ?? (info != null && info.Packed != null
+                                         ? info.Packed.OverrideNotice
+                                         : "(no detection)"));
+    }
+
+    private static void CheckWording(string path)
+    {
+        PayloadInfo info;
+        string problem = PayloadImage.ReadProblem(path, out info);
+
+        bool ok = problem != null &&
+                  problem.IndexOf("is decrypted by its own stub at run time", StringComparison.Ordinal) >= 0 &&
+                  problem.IndexOf("cannot be virtualised", StringComparison.Ordinal) >= 0 &&
+                  problem.IndexOf("Allow packed or encrypted input", StringComparison.Ordinal) >= 0;
+
+        Report("f  refusal explains why and names the opt-in", ok, problem ?? "(accepted)");
+    }
+
+    private static void Report(string name, bool ok, string detail)
+    {
+        if (ok)
+        {
+            Console.WriteLine("PASS  " + name);
+            return;
+        }
+
+        _failures++;
+        Console.WriteLine("FAIL  " + name + "  (" + detail + ")");
+    }
+
+    // ---- synthesized images ---------------------------------------------
+
+    private sealed class Section
+    {
+        internal string Name;
+        internal byte[] Data = new byte[0];
+        internal uint VirtualSize;
+        internal uint Characteristics;
+
+        /// <summary>Overrides the SizeOfRawData field without changing the layout.</summary>
+        internal uint? DeclaredRawSize;
+    }
+
+    private static Section Code(int size)
+    {
+        var data = new byte[size];
+        for (int i = 0; i < data.Length; i++)
+            data[i] = (byte)(i % 5 == 0 ? 0xC3 : 0x90);   // ret among nops: low entropy, never run
+
+        return new Section
+        {
+            Name = ".text",
+            Data = data,
+            VirtualSize = (uint)size,
+            Characteristics = 0x60000020              // code | execute | read
+        };
+    }
+
+    private static Section Named(string name, byte[] data, uint virtualSize, uint characteristics)
+    {
+        return new Section
+        {
+            Name = name,
+            Data = data,
+            VirtualSize = virtualSize == 0 ? (uint)data.Length : virtualSize,
+            Characteristics = characteristics
+        };
+    }
+
+    /// <summary>Two sections: ordinary code, then the packer's section.</summary>
+    private static byte[] NamedPe(string name, byte[] body, int entrySection)
+    {
+        return NamedPe(name, body, entrySection, 0);
+    }
+
+    private static byte[] NamedPe(string name, byte[] body, int entrySection, uint bodyVirtualSize)
+    {
+        return Pe(new[]
+        {
+            new Section
+            {
+                Name = ".text",
+                Data = Repetition(512),
+                VirtualSize = 512,
+                Characteristics = 0x60000020
+            },
+            new Section
+            {
+                Name = name,
+                Data = body,
+                VirtualSize = bodyVirtualSize == 0 ? (uint)body.Length : bodyVirtualSize,
+                Characteristics = 0xE0000020          // code | execute | read | write
+            }
+        }, entrySection);
+    }
+
+    private static byte[] Pe(Section[] sections, int entrySection)
+    {
+        return Pe(sections, entrySection, 0x80, 240);
+    }
+
+    /// <summary>
+    /// Builds a PE32+ image. <paramref name="nt"/> and
+    /// <paramref name="optionalSize"/> are parameters so a legal image with a
+    /// section table past the old 64 KiB header window can be synthesized.
+    /// </summary>
+    private static byte[] Pe(Section[] sections, int entrySection, int nt, int optionalSize)
+    {
+        const int fileAlign = 0x200;
+        const int sectionAlign = 0x1000;
+
+        int table = nt + 24 + optionalSize;
+        int headers = AlignUp(table + sections.Length * 40, fileAlign);
+
+        var virtualAddresses = new uint[sections.Length];
+        var rawPointers = new uint[sections.Length];
+        var rawSizes = new uint[sections.Length];
+
+        uint va = sectionAlign;
+        uint raw = (uint)headers;
+
+        for (int i = 0; i < sections.Length; i++)
+        {
+            rawSizes[i] = (uint)AlignUp(sections[i].Data.Length, fileAlign);
+            virtualAddresses[i] = va;
+            rawPointers[i] = rawSizes[i] == 0 ? 0 : raw;
+
+            uint span = Math.Max(sections[i].VirtualSize, rawSizes[i]);
+            va = (uint)AlignUp(va + span, sectionAlign);
+            raw += rawSizes[i];
+        }
+
+        var image = new byte[(int)raw];
+
+        image[0] = (byte)'M';
+        image[1] = (byte)'Z';
+        WriteU32(image, 0x3C, (uint)nt);
+
+        image[nt] = (byte)'P';
+        image[nt + 1] = (byte)'E';
+
+        WriteU16(image, nt + 4, 0x8664);                 // AMD64: the parity tests pack for x64
+        WriteU16(image, nt + 6, (ushort)sections.Length);
+        WriteU16(image, nt + 20, (ushort)optionalSize);
+        WriteU16(image, nt + 22, 0x0022);                // executable image, large address aware
+
+        int optional = nt + 24;
+        WriteU16(image, optional, 0x20B);                // PE32+
+        image[optional + 2] = 14;                        // linker version
+        WriteU32(image, optional + 4, rawSizes[0]);      // SizeOfCode (advisory)
+        WriteU32(image, optional + 16, sectionAlign);    // AddressOfEntryPoint (patched below)
+        WriteU32(image, optional + 20, virtualAddresses[0]);
+        WriteU64(image, optional + 24, 0x140000000UL);   // ImageBase
+        WriteU32(image, optional + 32, sectionAlign);
+        WriteU32(image, optional + 36, fileAlign);
+        WriteU16(image, optional + 40, 6);               // OS version 6.0
+        WriteU16(image, optional + 44, 6);               // image version 6.0
+        WriteU16(image, optional + 48, 6);               // subsystem version 6.0
+        WriteU32(image, optional + 56, va);              // SizeOfImage
+        WriteU32(image, optional + 60, (uint)headers);   // SizeOfHeaders
+        WriteU16(image, optional + 68, 3);               // console
+        WriteU64(image, optional + 72, 0x100000);        // stack reserve
+        WriteU64(image, optional + 80, 0x1000);          // stack commit
+        WriteU64(image, optional + 88, 0x100000);        // heap reserve
+        WriteU64(image, optional + 96, 0x1000);          // heap commit
+        WriteU32(image, optional + 108, 16);             // NumberOfRvaAndSizes
+
+        uint entry = virtualAddresses[entrySection];
+        WriteU32(image, optional + 16, entry);
+
+        for (int i = 0; i < sections.Length; i++)
+        {
+            int at = table + i * 40;
+            var name = new byte[8];
+            byte[] letters = System.Text.Encoding.ASCII.GetBytes(sections[i].Name);
+
+            for (int c = 0; c < 8; c++)
+                name[c] = c < letters.Length ? letters[c] : (byte)0;
+
+            Buffer.BlockCopy(name, 0, image, at, 8);
+            WriteU32(image, at + 8, sections[i].VirtualSize);
+            WriteU32(image, at + 12, virtualAddresses[i]);
+            WriteU32(image, at + 16, sections[i].DeclaredRawSize ?? rawSizes[i]);
+            WriteU32(image, at + 20, rawPointers[i]);
+            WriteU32(image, at + 36, sections[i].Characteristics);
+
+            if (sections[i].Data.Length != 0)
+                Buffer.BlockCopy(sections[i].Data, 0, image, (int)rawPointers[i], sections[i].Data.Length);
+        }
+
+        return image;
+    }
+
+    private static byte[] Repetition(int size)
+    {
+        var data = new byte[size];
+
+        for (int i = 0; i < size; i++)
+            data[i] = (byte)(i % 5 == 0 ? 0xC3 : 0x90);
+
+        return data;
+    }
+
+    private static byte[] Pattern(int size)
+    {
+        var data = new byte[size];
+
+        for (int i = 0; i < size; i++)
+            data[i] = (byte)(i % 2 == 0 ? 0xAA : 0x55);
+
+        return data;
+    }
+
+    private static byte[] Random(int size)
+    {
+        var data = new byte[size];
+        var random = new Random(20261203);
+        random.NextBytes(data);
+        return data;
+    }
+
+    private static int AlignUp(int value, int alignment)
+    {
+        return (value + alignment - 1) / alignment * alignment;
+    }
+
+    private static uint AlignUp(uint value, int alignment)
+    {
+        return (value + (uint)alignment - 1) / (uint)alignment * (uint)alignment;
+    }
+
+    private static void WriteU16(byte[] bytes, int offset, ushort value)
+    {
+        bytes[offset] = (byte)value;
+        bytes[offset + 1] = (byte)(value >> 8);
+    }
+
+    private static void WriteU32(byte[] bytes, int offset, uint value)
+    {
+        bytes[offset] = (byte)value;
+        bytes[offset + 1] = (byte)(value >> 8);
+        bytes[offset + 2] = (byte)(value >> 16);
+        bytes[offset + 3] = (byte)(value >> 24);
+    }
+
+    private static void WriteU64(byte[] bytes, int offset, ulong value)
+    {
+        WriteU32(bytes, offset, (uint)value);
+        WriteU32(bytes, offset + 4, (uint)(value >> 32));
+    }
+}

@@ -1,0 +1,207 @@
+name: Release
+
+# Builds the Windows release from a v* tag (or a manual dispatch) and publishes
+# it as a GitHub pre-release with auto-generated notes.
+#
+# Entry points:
+#   * push of a tag vX.Y.Z   - the tag is the version and points at the commit
+#                              being built.
+#   * workflow_dispatch      - supply `tag` (e.g. v0.1.0). A tag that does not
+#                              exist yet is created at the dispatched commit;
+#                              an existing tag must point at that commit, so a
+#                              stale tag never gets freshly built binaries.
+#
+# Acceptance gate: the full acceptance gate takes ~19 minutes, so it is not run on
+# every tag. Dispatch with `run_gate: true` to run it between the build and the
+# packaging step; if it fails the release is not published. Every release,
+# gate or not, is smoke-tested by packing a real payload with each stub from
+# the assembled dist folder before anything is published.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v0.1.0 (default: the dispatched tag ref)'
+        required: false
+        type: string
+      run_gate:
+        description: 'Run the full acceptance gate before publishing (~19 min)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check Out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set Up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve Tag and Version
+        id: version
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:TAG_INPUT
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            if ($env:REF_TYPE -ne 'tag') {
+              throw "workflow_dispatch on a branch needs the 'tag' input (e.g. v0.1.0); github.ref_name is '$env:REF_NAME'"
+            }
+            $tag = $env:REF_NAME
+          }
+          $tag = $tag.Trim()
+          if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$') {
+            throw "tag '$tag' must look like v0.1.0 or v0.1.0-rc.1"
+          }
+          $head = (git rev-parse HEAD).Trim()
+          if (@(git tag --list $tag).Count -gt 0) {
+            $tagCommit = (git rev-parse "$tag^{commit}").Trim()
+            if ($tagCommit -ne $head) {
+              throw "tag $tag already exists at $tagCommit, not at $head"
+            }
+          }
+          $version = $tag.Substring(1)
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Releasing $tag (version $version) from $head"
+
+      - name: Build Stub (x64)
+        run: ./Stub/build.ps1 -Arch x64
+
+      - name: Build Stub (x86)
+        run: ./Stub/build.ps1 -Arch Win32
+
+      - name: Build Packer
+        run: dotnet build Packer/Packer.csproj -c Release -nologo -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Build CLI
+        run: dotnet build OpenAppPackerCLI/OpenAppPackerCLI.csproj -c Release -nologo -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Build GUI
+        run: dotnet build OpenAppPacker/src/OpenAppPacker/OpenAppPacker.csproj -c Release -nologo -p:Version=${{ steps.version.outputs.version }}
+
+      # Opt-in gate (workflow_dispatch input run_gate): the 19-minute acceptance
+      # gate rebuilds everything and runs the stub suites (26 per architecture);
+      # see the header comment.
+      - name: Acceptance Gate (Optional)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_gate == true }}
+        shell: bash
+        run: |
+          if [ ! -f tools/gate/verify-all.sh ]; then
+            echo "acceptance gate script tools/gate/verify-all.sh not found" >&2
+            exit 1
+          fi
+          bash tools/gate/verify-all.sh
+
+      - name: Assemble Release Zip
+        run: ./tools/release/make-release.ps1 -Version '${{ steps.version.outputs.version }}' -SkipBuild
+
+      - name: Smoke-Test the Packaged CLI
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = $PWD.Path
+          $version = '${{ steps.version.outputs.version }}'
+          $dist = Join-Path $repo "dist\OpenAppPacker-$version-win"
+          $cli = Join-Path $dist 'OpenAppPackerCLI.exe'
+          $outDir = Join-Path $repo 'dist\smoke'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          $versionOutput = (& $cli --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw "OpenAppPackerCLI --version failed" }
+          # AssemblyVersion drops any pre-release suffix: 0.1.0-rc.1 builds report 0.1.0.0.
+          $numeric = ($version -split '-')[0]
+          if ($versionOutput -notmatch (' ' + [regex]::Escape($numeric) + '\.')) {
+            throw "OpenAppPackerCLI --version reported '$versionOutput', expected $numeric.x"
+          }
+
+          Push-Location $dist
+          try {
+            # x64: default stub lookup finds stub\cagent.exe beside the CLI.
+            $payload64 = Join-Path $repo 'Stub\build\bin\Release\payload_cmdline.exe'
+            $packed64 = Join-Path $outDir 'packed-x64.exe'
+            & .\OpenAppPackerCLI.exe pack --input $payload64 --output $packed64
+            if ($LASTEXITCODE -ne 0) { throw "x64 pack failed" }
+            & .\OpenAppPackerCLI.exe info $packed64
+            if ($LASTEXITCODE -ne 0) { throw "x64 info failed" }
+
+            # x86: the default lookup picks stub\x86\cagent.exe for a 32-bit payload.
+            $payload86 = Join-Path $repo 'Stub\build32\bin\Release\payload_cmdline.exe'
+            $packed86 = Join-Path $outDir 'packed-x86.exe'
+            & .\OpenAppPackerCLI.exe pack --input $payload86 --output $packed86
+            if ($LASTEXITCODE -ne 0) { throw "x86 pack failed" }
+            & .\OpenAppPackerCLI.exe info $packed86
+            if ($LASTEXITCODE -ne 0) { throw "x86 info failed" }
+
+            # Managed payloads: the packer embeds the clr_bootstrap.dll shipped
+            # beside the selected stub, and the packed exe must start and run.
+            $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+            if (-not (Test-Path -LiteralPath $csc)) {
+              $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+            }
+            if (-not (Test-Path -LiteralPath $csc)) { throw "csc.exe not found; cannot build the managed smoke payload" }
+            $managedSrc = Join-Path $repo 'Stub\tests\fixtures\managed_payload.cs'
+            foreach ($platform in @('x64', 'x86')) {
+              $managed = Join-Path $outDir "managed-$platform.exe"
+              & $csc /nologo /noconfig /optimize+ /target:exe "/platform:$platform" "/out:$managed" $managedSrc
+              if ($LASTEXITCODE -ne 0) { throw "managed payload ($platform) build failed" }
+              $packedManaged = Join-Path $outDir "packed-managed-$platform.exe"
+              & .\OpenAppPackerCLI.exe pack --input $managed --output $packedManaged
+              if ($LASTEXITCODE -ne 0) { throw "managed $platform pack failed" }
+              $managedOutput = (& $packedManaged | Out-String).Trim()
+              if ($LASTEXITCODE -ne 0) { throw "packed managed $platform payload exited $LASTEXITCODE" }
+              if ($managedOutput -notmatch 'MANAGED_PAYLOAD_OK') {
+                throw "packed managed $platform payload printed '$managedOutput'"
+              }
+            }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Publish GitHub Pre-Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "dist\OpenAppPacker-$env:VERSION-win.zip"
+          $sha = "$zip.sha256"
+          if (-not (Test-Path $zip)) { throw "missing $zip" }
+          if (-not (Test-Path $sha)) { throw "missing $sha" }
+
+          $tagExists = @(git tag --list $env:TAG).Count -gt 0
+
+          $ghArgs = @('release', 'create', $env:TAG, $zip, $sha,
+                      '--prerelease', '--generate-notes',
+                      '--title', "OpenAppPacker $env:VERSION")
+          if (-not $tagExists) {
+            # workflow_dispatch with a new tag: create the tag at this commit.
+            $ghArgs += @('--target', $env:GITHUB_SHA)
+          }
+          & gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed ($LASTEXITCODE)" }
+
+          gh release view $env:TAG --json url,isPrerelease,tagName,publishedAt
